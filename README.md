@@ -1,0 +1,37 @@
+# Agent Memory Desk — reuse on another computer
+
+Private copy of a locally deployed TencentDB Agent Memory (Memory Desk) with a read-only MCP bridge for ChatGPT/Codex, Claude Code and DSH CLI, plus optional EasyTier access from other computers.
+
+Repository: https://github.com/DreamPerday/agent-memory-desk (private)
+
+## What is here
+
+| Path | Purpose |
+|---|---|
+| `server.mjs`, `backend.mjs`, `store.mjs`, `official-*.mjs` | Memory Desk app: official Memory Hub UI on `127.0.0.1:8436` |
+| `official-panel/` | Official Tencent front-end source (fork of upstream commit `42d4cde`) |
+| `mcp-server.mjs` | Read-only MCP server: stdio for local clients, `--http PORT` for remote |
+| `full-connector/` | DSH plugin that syncs conversations and exposes project memory tools |
+| `remote-access/` | Local client registration and EasyTier host/client scripts |
+| `auto-wiki*.mjs` | Automatic project Wiki (L2/L3 snapshots -> official Wiki generation) |
+| `verification/` | Evidence files, live checks, release records |
+
+## First run on a new computer
+
+1. Install Node.js 24 and the official Tencent services (MemoryCore 8420, MemoryHub 8125/8424, MemoryProxy 8096). Only an empty data directory is versioned; credentials and databases stay local.
+2. Start the app: `node server.mjs --data-dir ./data --port 8436`, open `http://127.0.0.1:8436`, log in and connect the project.
+3. Register the read-only MCP server locally: `node remote-access/register-local.mjs`.
+4. For other computers, follow `remote-access/docs/easytier.md` and `remote-access/docs/local-clients.md`.
+
+## Security boundaries
+
+- Read-only MCP: 13 read tools, no writes, no tenant/agent/URL parameters; project identity comes from local bindings.
+- HTTP MCP binds `127.0.0.1` only, requires a Bearer token from `data/mcp-token`, rejects foreign `Host` and any `Origin`.
+- Never publish port 8436: its login shortcut swaps the browser alias for the real business credential.
+- `data/`, tokens, databases and dependency caches are git-ignored.
+
+## Verification status
+
+- MCP: 101/101 simulated tests pass; live stdio and HTTP reads returned the L3 profile and 14 scene entries; tenant injection and write tools are rejected.
+- Auto Wiki: verified on a synthetic project (11 pages, then incremental version 3 to 7 with a new page).
+- Not verified here: a second physical computer over EasyTier, tool invocation inside the ChatGPT desktop app, and Claude Code (not installed).
