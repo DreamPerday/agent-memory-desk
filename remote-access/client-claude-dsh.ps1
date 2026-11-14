@@ -33,18 +33,17 @@ $node = (Get-Command node -ErrorAction SilentlyContinue).Source
 if (-not $node) { $node = 'C:\path\to\node.exe' }
 if (-not $RepoPath) { $RepoPath = 'C:\path\to\memory-desk' }
 @"
+    # Remote machine: first forward the overlay MCP port to local loopback, e.g.
+    #   ssh -N -L $Port:127.0.0.1:$Port <user>@<host-overlay-ip>
     - id: mcp-tencent-memory-remote
       name: '@deepseek-ai/dsh-mcp-client'
       config:
         serverName: $Name
-        transport: stdio
-        command: '$node'
-        args:
-          - '$RepoPath\mcp-server.mjs'
-          - '--http-client'
-          - '$url'
-        env:
-          MEMORY_DESK_MCP_TOKEN: '<token from host>'
+        transport: http
+        url: 'http://127.0.0.1:$Port/mcp'
+        headers:
+          Authorization: 'Bearer \${MEMORY_DESK_MCP_TOKEN}'
         toolCallTimeoutMs: 60000
 "@ | Write-Host
-Write-Host 'Note: if your DSH build supports http transport directly, use transport: http with url/headers instead.'
+Write-Host 'Set MEMORY_DESK_MCP_TOKEN in the DSH process environment; the patch stores only the variable reference.'
+Write-Host 'Do not paste the token value into the patch file: DSH stdio children scrub TOKEN/SECRET/KEY variables, which is why the HTTP transport is used.'

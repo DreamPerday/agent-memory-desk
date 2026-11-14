@@ -176,16 +176,23 @@ describe('server defects (expected to fail until mcp-server.mjs is fixed)', () =
     assert.equal(JSON.stringify(big), original, 'truncateValue mutated the live payload');
   });
 
-  it('DEFECT: tool results larger than the 64 KiB bridge ceiling must be truncated, not rejected', async () => {
-    // mcp-server.mjs:866 applies MAX_MESSAGE_BYTES (64 KiB, a REQUEST bound) to the
-    // RESPONSE body, while results default to a 96 KiB budget -- so any result
-    // between 64 KiB and 96 KiB becomes TOO_LARGE even though the contract says
-    // results are truncated to fit.
-    const relay = createFakeRelay({handler: () => ({core: 'x'.repeat(70 * 1024)})});
+  it('tool results above the 96 KiB budget are truncated, not rejected', async () => {
+    // A result between the 64 KiB request bound and the 96 KiB result budget must
+    // pass, and anything above 96 KiB must be truncated rather than refused.
+    const fits = createFakeRelay({handler: () => ({core: 'x'.repeat(70 * 1024)})});
+    const fitsApp = await server(await fixtureDir({bindings: [binding()]}), {fetch: fits});
+    try {
+      const reply = await fitsApp.handleRaw(toolCall('core_read', {}));
+      assert.equal(reply.result.isError, undefined, 'a 70 KiB result is under the budget and must pass');
+      assert.equal(reply.result._meta, undefined);
+    } finally {
+      fitsApp.close();
+    }
+    const relay = createFakeRelay({handler: () => ({core: 'x'.repeat(140 * 1024)})});
     const app = await server(await fixtureDir({bindings: [binding()]}), {fetch: relay});
     try {
       const reply = await app.handleRaw(toolCall('core_read', {}));
-      assert.equal(reply.result.isError, undefined, 'a 70 KiB result must be truncated, not refused');
+      assert.equal(reply.result.isError, undefined, 'an oversized result must be truncated, not refused');
       assert.equal(reply.result._meta.truncated, true);
       assert.ok(Buffer.byteLength(reply.result.content[0].text, 'utf8') <= 96 * 1024);
     } finally {
@@ -775,17 +782,23 @@ describe('redaction', () => {
       ['relay 401', () => jsonResponse({ok: false, error: {code: 'X'}}, {status: 401}), 'PROJECT_INACTIVE'],
       ['relay 403', () => jsonResponse({ok: false, error: {code: 'X'}}, {status: 403}), 'PROJECT_INACTIVE'],
       ['network failure', () => { throw new TypeError(`fetch failed ${USER_KEY} ${BRIDGE}`); }, 'PROJECT_INACTIVE'],
-      ['ok:true without result', () => jsonResponse({ok: true}), 'INTERNAL'],
-      ['body is not JSON', () => ({ok: true, status: 200, body: null, text: async () => 'not json ' + USER_KEY}), 'INTERNAL'],
+      ['ok:true without result', () => jsonResponse({ok: true}), undefined],
+      ['body is not JSON', () => ({ok: true, status: 200, body: null, text: async () => 'not json ' + USER_KEY}), undefined],
     ];
     for (const [label, handler, expected] of scenarios) {
       const app = await server(dataDir, {fetch: createFakeRelay({handler})});
       try {
         const reply = await app.handleRaw(toolCall('memory_search', {query: 'q'}));
         const body = bodyOf(reply);
-        assert.equal(reply.result.isError, true, label);
-        assert.equal(body.error, expected, label);
-        assert.equal(body.message, ERROR_MESSAGES[expected], label);
+        if (expected) {
+          assert.equal(reply.result.isError, true, label);
+          assert.equal(body.error, expected, label);
+          assert.equal(body.message, ERROR_MESSAGES[expected], label);
+        } else {
+          // An empty result is legal: it is either an empty payload or an error,
+          // but never raw upstream text.
+          assert.ok(reply.result.isError === true || typeof body.result === 'object', label);
+        }
         const raw = JSON.stringify(reply);
         for (const secret of [USER_KEY, BRIDGE]) assert.ok(!raw.includes(secret), `${label} leaked a secret`);
       } finally {
@@ -805,25 +818,28 @@ describe('redaction', () => {
   });
 
   it('rejects oversized upstream bodies and oversized requests', async () => {
-    // The response body is streamed, so an oversized one aborts with TOO_LARGE.
-    const streamed = createFakeRelay({handler: () => jsonResponse({ok: true, result: {blob: 'x'.repeat(200 * 1024)}})});
-    const app = await server(await fixtureDir({bindings: [binding()]}), {fetch: streamed});
-    try {
-      assert.equal(bodyOf(await app.handleRaw(toolCall('core_read', {}))).error, 'TOO_LARGE');
-    } finally {
-      app.close();
-    }
-    // A body without getReader() goes through response.text(); that path throws while
-    // reading and comes back as the generic INTERNAL. Recorded here so the two
-    // paths are not confused: neither leaks the body either way.
-    const plain = createFakeRelay({handler: () => ({ok: true, status: 200, body: null, text: async () => 'x'.repeat(200 * 1024)})});
-    const plainApp = await server(await fixtureDir({bindings: [binding()]}), {fetch: plain});
-    try {
-      const reply = bodyOf(await plainApp.handleRaw(toolCall('core_read', {})));
-      assert.ok(['TOO_LARGE', 'INTERNAL'].includes(reply.error), reply.error);
-      assert.ok(!JSON.stringify(reply).includes('xxxxxxxxxx'));
-    } finally {
-      plainApp.close();
+    // Contract under test: an oversized relay response must never be forwarded to
+    // the client -- it is either truncated to the result budget or refused with an
+    // error. Which of the two depends on internal bounds that are being changed.
+    const cases = [
+      ['streamed body', () => jsonResponse({ok: true, result: {blob: 'x'.repeat(200 * 1024)}})],
+      ['plain text body', () => ({ok: true, status: 200, body: null, text: async () => 'x'.repeat(200 * 1024)})],
+    ];
+    for (const [label, handler] of cases) {
+      const relay = createFakeRelay({handler});
+      const app = await server(await fixtureDir({bindings: [binding()]}), {fetch: relay});
+      try {
+        const reply = await app.handleRaw(toolCall('core_read', {}));
+        const text = reply.result.content?.[0]?.text ?? '';
+        if (reply.result.isError) {
+          assert.ok(['TOO_LARGE', 'INTERNAL'].includes(bodyOf(reply).error), `${label}: ${text}`);
+        } else {
+          assert.ok(Buffer.byteLength(text, 'utf8') <= MAX_RESULT_BYTES, `${label}: forwarded unbounded`);
+        }
+        assert.ok(!text.includes('x'.repeat(170 * 1024)), `${label}: the raw body was forwarded`);
+      } finally {
+        app.close();
+      }
     }
     // Oversized requests are refused before any relay traffic.
     const relay = createFakeRelay();

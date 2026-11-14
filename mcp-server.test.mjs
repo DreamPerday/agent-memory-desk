@@ -6,12 +6,25 @@ import {mkdtemp, readFile, rm, stat, writeFile, mkdir} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {randomBytes} from 'node:crypto';
+import {Readable, Writable} from 'node:stream';
 import {DatabaseSync} from 'node:sqlite';
 
 import {
-  createMcpServer, startHttpTransport, ensureMcpToken, buildRelayInput, truncateValue, sanitize,
+  createMcpServer, startHttpTransport, ensureMcpToken, runStdio, buildRelayInput, truncateValue, sanitize,
   parseArgs, TOOL_DEFS, OPERATIONS, READ_ONLY_OPERATIONS, INPUT_FIELDS, ERROR_MESSAGES, LIMIT_MAX,
 } from './mcp-server.mjs';
+
+/** Feed `input` through runStdio and return the written lines. */
+async function collectStdio(app, input) {
+  const readEnd = new Readable({read() {}});
+  let buffer = '';
+  const writeEnd = new Writable({write(chunk, enc, callback) { buffer += String(chunk); callback(); }});
+  const run = runStdio(app, {input: readEnd, output: writeEnd});
+  readEnd.push(input);
+  readEnd.push(null);
+  await run;
+  return buffer.split('\n').filter(Boolean);
+}
 
 const BRIDGE = 'a'.repeat(64);
 const PROJECT_A = 'bind-11111111-1111-4111-8111-111111111111';
@@ -450,20 +463,20 @@ describe('redaction, truncation and status hiding', () => {
 
   it('tool results honour --max-bytes end to end', async () => {
     const dataDir = await fixtureDir({bindings: [binding()]});
-    const body = '长文本'.repeat(20000);
-    const chunks = 32;
-    const fetch = createBridgeMock({handler: () => response({ok: true, result: {sections: Array.from({length: chunks}, () => body)}})});
+    // ~600 KB of corpus text: well inside the relay ceiling, far outside the budget.
+    const body = '长文本'.repeat(4000);
+    const fetch = createBridgeMock({handler: () => response({ok: true, result: {sections: Array.from({length: 20}, () => body)}})});
     const app = await server(dataDir, {fetch, maxBytes: 2000});
     const reply = await app.handleRaw(JSON.stringify({jsonrpc: '2.0', id: 1, method: 'tools/call', params: {name: 'core_read', arguments: {}}}));
     assert.ok(!reply.result.isError, JSON.stringify(reply.result));
     const text = reply.result.content[0].text;
-    assert.ok(Buffer.byteLength(text, 'utf8') <= 2200, 'content within budget: ' + Buffer.byteLength(text, 'utf8'));
+    assert.ok(Buffer.byteLength(text, 'utf8') <= 2000, 'content within budget: ' + Buffer.byteLength(text, 'utf8'));
     assert.equal(reply.result._meta.truncated, true);
     assert.match(text, /截断/);
     assert.ok(!text.includes(body.slice(0, 500)), 'the long body must be cut, not echoed whole');
     app.close();
 
-    // The default budget stays well below the response ceiling.
+    // The default budget stays well below the transport ceilings.
     const defaultApp = await server(dataDir, {fetch});
     const small = await defaultApp.handleRaw(JSON.stringify({jsonrpc: '2.0', id: 1, method: 'tools/call', params: {name: 'core_read', arguments: {}}}));
     assert.ok(Buffer.byteLength(small.result.content[0].text, 'utf8') <= 96 * 1024);
@@ -471,16 +484,16 @@ describe('redaction, truncation and status hiding', () => {
     defaultApp.close();
   });
 
-  it('rejects only payloads beyond the whole transport ceiling', async () => {
+  it('rejects only payloads beyond the relay transport ceiling', async () => {
     const dataDir = await fixtureDir({bindings: [binding()]});
-    const fetch = createBridgeMock({handler: () => response({ok: true, result: {blob: 'x'.repeat(700 * 1024)}})});
+    // Larger than MAX_RELAY_BYTES (1 MiB): refused as TOO_LARGE without echoing it.
+    const fetch = createBridgeMock({handler: () => response({ok: true, result: {blob: 'x'.repeat(1200 * 1024)}})});
     const app = await server(dataDir, {fetch});
     const reply = await app.handleRaw(JSON.stringify({jsonrpc: '2.0', id: 1, method: 'tools/call', params: {name: 'core_read', arguments: {}}}));
     assert.equal(reply.result.isError, true);
     assert.equal(JSON.parse(reply.result.content[0].text).error, 'TOO_LARGE');
     app.close();
   });
-
   it('reports transport failures with sanitized codes only', async () => {
     const dataDir = await fixtureDir({bindings: [binding()]});
     const scenarios = [
@@ -626,6 +639,41 @@ describe('CLI and configuration', () => {
     assert.equal(parseArgs(['--help']).flags.has('help'), true);
     for (const bad of [['--http'], ['--http', '0'], ['--http', 'abc'], ['--data-dir'], ['--bogus'], ['--max-bytes', 'x']]) {
       assert.throws(() => parseArgs(bad), Error, bad.join(' '));
+    }
+  });
+
+  it('serves the stdio transport line-by-line without any extra output', async () => {
+    const dataDir = await fixtureDir({bindings: [binding()]});
+    const fetch = createBridgeMock();
+    const app = await createMcpServer({dataDir, fetch, log: () => {}});
+    try {
+      const input = [
+        JSON.stringify({jsonrpc: '2.0', id: 1, method: 'initialize', params: {protocolVersion: '2025-03-26', capabilities: {}, clientInfo: {name: 'codex', version: '1'}}}),
+        JSON.stringify({jsonrpc: '2.0', method: 'notifications/initialized'}),
+        JSON.stringify({jsonrpc: '2.0', id: 'b', method: 'tools/list'}),
+        '{not json',
+        '',
+        JSON.stringify({jsonrpc: '2.0', id: 3, method: 'tools/call', params: {name: 'core_read', arguments: {}}}),
+      ].join('\n') + '\n';
+      const lines = await collectStdio(app, input);
+      assert.equal(lines.length, 4, lines.map(line => line.slice(0, 40)).join(' | '));
+      const [init, list, broken, call] = lines.map(line => JSON.parse(line));
+      assert.equal(init.result.protocolVersion, '2025-03-26');
+      assert.deepEqual(list.result.tools.map(tool => tool.name).sort(), TOOL_DEFS.map(tool => tool.name).sort());
+      assert.equal(broken.error.code, -32700);
+      assert.equal(call.result.content.length, 1);
+      assert.equal(fetch.calls.length, 1);
+      assert.equal(fetch.calls[0].body.operation, 'core_read');
+    } finally {
+      app.close();
+    }
+  });
+
+  it('refuses a bridge token that is not 64 lowercase hex', async () => {
+    for (const token of ['sk-' + 'q'.repeat(61), 'A'.repeat(64), 'short', '']) {
+      const dataDir = await fixtureDir({bindings: [binding()]});
+      await writeFile(join(dataDir, 'bridge-token'), token + '\n');
+      await assert.rejects(createMcpServer({dataDir, fetch: createBridgeMock()}), error => error.code === 'PROJECT_INACTIVE');
     }
   });
 

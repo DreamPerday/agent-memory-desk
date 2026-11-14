@@ -63,14 +63,14 @@
   $env:EASYTIER_NETWORK_SECRET = '<from your password manager>'
   $env:EASYTIER_PEERS = 'tcp://203.0.113.10:11010'
   powershell -ExecutionPolicy Bypass -File .\remote-access\start-host-easytier.ps1 `
-      -OverlayIpv4 10.144.144.1 -McpPort 8437
+      -OverlayIpv4 10.144.144.1 -McpPort 8770
 #>
 [CmdletBinding()]
 param(
   [string]$NetworkName,
   [string]$NetworkSecret,
   [string]$OverlayIpv4,
-  [int]$McpPort = 8437,
+  [int]$McpPort = 8770,
   [string]$Peers,
   [string]$ExeDir,
   [string]$MappedListener,
@@ -126,6 +126,10 @@ if ($OverlayIpv4 -match '^127\.') {
   Write-Fail -Reason 'The overlay IPv4 must not be a loopback address.' -Hint 'Use an address in the overlay range, e.g. 10.144.144.1'
 }
 $McpPort = Assert-TcpPort -Port $McpPort -Label '-McpPort'
+if ($McpPort -eq 8436) {
+  Write-Fail -Reason '-McpPort 8436 is the Memory Desk panel and must never be published to the overlay.' `
+    -Hint 'Publish only the read-only MCP port, normally 8770.'
+}
 
 if (-not $Peers) { $Peers = Get-EnvAny @('EASYTIER_PEERS', 'ET_PEERS') }
 if ([string]::IsNullOrWhiteSpace($Peers)) {
@@ -164,19 +168,24 @@ if (-not $listener.LoopbackOnly) {
 Write-Step ('OK: ' + $McpPort + ' is loopback-only (' + (@($listener.Addresses | Select-Object -Unique) -join ', ') + ')')
 
 # ------------------------------------------------------------- 3. token file
-# Only presence and length are inspected. The value is never read into a
-# printable variable, never compared, and never printed.
+# Contract verified against mcp-server.mjs:
+#   * ensureMcpToken() CREATES data/mcp-token on its first HTTP run as 32
+#     random bytes hex (exactly 64 lowercase hex chars), written mode 0600;
+#   * an existing file whose content is not exactly that is rejected with
+#     INVALID_MCP_TOKEN and the server refuses to start.
+# So the token is never generated here. Only its shape is validated, and the
+# value is never read into a variable that could be printed.
 $tokenPath = Join-Path (Split-Path -Parent $PSScriptRoot) 'data\mcp-token'
 $token = Read-FirstToken -Path $tokenPath
 if (-not $token.Exists) {
   Write-Fail -Reason ('Bearer token file not found: ' + $tokenPath) `
-    -Hint ('If the MCP server creates its token on first run, make one authenticated request to it (or check its startup log) so data/mcp-token appears, then re-run. To provision one yourself, write 32 random bytes as hex to that path. data/ is git-ignored. This script never creates or prints tokens.')
+    -Hint ('mcp-server.mjs creates it on its first HTTP run. Start the MCP server once (node mcp-server.mjs --http <port>), then re-run this script. This script never creates or prints tokens.')
 }
-if ($token.Length -lt 32) {
-  Write-Fail -Reason ('data/mcp-token holds only ' + $token.Length + ' characters.') `
-    -Hint 'Use a high-entropy token (a 64-char hex string, i.e. 32 random bytes, is typical). The value was not printed.'
+if (-not $token.IsHex64) {
+  Write-Fail -Reason ('data/mcp-token is not exactly 64 lowercase hex characters (' + $token.Length + ' chars seen).') `
+    -Hint 'mcp-server.mjs only accepts 32 random bytes as hex. Delete an invalid file and let the server recreate it. The value was not printed.'
 }
-Write-Step ('Bearer token file present (' + $token.Length + ' chars, not printed): ' + $tokenPath)
+Write-Step ('Bearer token file present and well-formed (64 hex chars, not printed): ' + $tokenPath)
 
 # ------------------------------------------------------- 4. build the plan
 # RPC portal explicitly on loopback: never 0.0.0.0, which would expose the

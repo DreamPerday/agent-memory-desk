@@ -152,15 +152,21 @@ function Test-LoopbackListener {
 }
 
 function Read-FirstToken {
-  # Reads a token file only to check it is present and non-empty. The content is
-  # never returned to the caller (which would print it) and never logged.
+  # Inspects a token file WITHOUT returning its content. Only the length and
+  # whether it matches the mcp-server.mjs format (exactly 64 lowercase hex
+  # characters, i.e. 32 random bytes) leave this function, so the value can
+  # never be printed or logged by a caller.
   param([Parameter(Mandatory)][string]$Path)
   if (-not (Test-Path -LiteralPath $Path -PathType Leaf)) {
-    return [pscustomobject]@{ Exists = $false; Length = 0 }
+    return [pscustomobject]@{ Exists = $false; Length = 0; IsHex64 = $false }
   }
   $bytes = [System.IO.File]::ReadAllBytes($Path)
   $text = [System.Text.Encoding]::UTF8.GetString($bytes).Trim()
-  return [pscustomobject]@{ Exists = $true; Length = $text.Length }
+  return [pscustomobject]@{
+    Exists  = $true
+    Length  = $text.Length
+    IsHex64 = [bool]($text -cmatch '^[a-f0-9]{64}$')
+  }
 }
 
 function Invoke-Captured {

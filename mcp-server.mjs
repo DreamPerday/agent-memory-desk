@@ -36,8 +36,9 @@ const PROTOCOL_VERSIONS = Object.freeze(['2025-06-18', '2025-03-26', '2024-11-05
 const LOOPBACK_HOSTS = Object.freeze(['127.0.0.1', 'localhost', '[::1]', '::1']);
 
 // Transport bounds. Everything is enforced locally before an upstream call.
-const MAX_MESSAGE_BYTES = 64 * 1024;         // one JSON-RPC request, one bridge envelope
-const MAX_RESPONSE_BYTES = 1024 * 1024;      // one JSON-RPC response written to the client
+const MAX_MESSAGE_BYTES = 64 * 1024;          // one JSON-RPC request (stdio line / HTTP body)
+const MAX_RELAY_BYTES = 1024 * 1024;          // one /bridge/official response envelope
+const MAX_RESPONSE_BYTES = 1024 * 1024;       // one JSON-RPC response written to the client
 const DEFAULT_RESULT_BYTES = 96 * 1024;      // default --max-bytes of tool result content
 const MIN_RESULT_BYTES = 512;
 const MAX_RESULT_BYTES = 768 * 1024;
@@ -150,7 +151,10 @@ const fail = (code, extra) => Object.assign(new Error(ERROR_MESSAGES[code] ?? ER
 
 const isObject = value => value !== null && typeof value === 'object' && !Array.isArray(value);
 const byteLength = text => Buffer.byteLength(text, 'utf8');
-const jsonBytes = value => byteLength(JSON.stringify(value));
+function jsonBytes(value) {
+  const text = JSON.stringify(value);
+  return text === undefined ? 0 : byteLength(text);
+}
 
 // ---------------------------------------------------------------------------
 // Argument validation (strict: no coercion, no extra keys)
@@ -285,14 +289,15 @@ function collectStrings(value) {
 }
 
 /**
- * Keep a JSON value within `budget` bytes by shortening its largest strings in
- * place (the caller owns a sanitized clone). Structure is preserved: only long
- * string bodies are cut, each with a visible marker.
+ * Keep a JSON value within `budget` bytes by shortening its largest strings.
+ * The caller's object is never mutated: slots point into a private clone, and the
+ * untouched original is returned when it already fits.
  */
 export function truncateValue(value, budget) {
-  const slots = collectStrings(value).filter(slot => slot.length > 64 && slot.parent !== null);
-  let total = jsonBytes(value);
-  if (total <= budget) return {value, truncated: false};
+  if (jsonBytes(value) <= budget) return {value, truncated: false};
+  const working = structuredClone(value);
+  const slots = collectStrings(working).filter(slot => slot.length > 64 && slot.parent !== null);
+  let total = jsonBytes(working);
   let truncated = false;
   for (const slot of slots.sort((a, b) => b.length - a.length)) {
     if (total <= budget) break;
@@ -308,8 +313,9 @@ export function truncateValue(value, budget) {
     truncated = true;
     total -= slot.length - byteLength(replacement);
   }
-  if (total <= budget) return {value, truncated};
-  return {value: {truncated: true, note: '结果超出大小上限。'}, truncated};
+  if (total <= budget) return {value: working, truncated};
+  // Nothing fit even after shortening: keep a small, obviously-truncated payload.
+  return {value: {truncated: true, note: '结果超出大小上限，未能保留内容。'}, truncated: true};
 }
 
 // Pipeline/ledger bookkeeping must never reach a model, and credential-shaped
@@ -526,8 +532,9 @@ export async function createMcpServer(options = {}) {
       }
       throw fail('INTERNAL');
     } catch (error) {
-      // TOO_LARGE here is our own transport bound, not a decisive upstream error.
-      if (Object.hasOwn(ERROR_MESSAGES, error?.code) && error.code !== 'TOO_LARGE') throw error;
+      // A response we cannot parse or that exceeds our own bound is reported as
+      // TOO_LARGE/INTERNAL; only decisive upstream codes survive.
+      if (Object.hasOwn(ERROR_MESSAGES, error?.code) && ['PROJECT_INACTIVE', 'PROJECT_REVOKED', 'TOO_LARGE'].includes(error.code)) throw error;
       throw fail(controller.signal.aborted ? 'TIMEOUT' : 'INTERNAL');
     } finally {
       clearTimeout(timer);
@@ -536,9 +543,9 @@ export async function createMcpServer(options = {}) {
 
   async function readResponseBody(response, signal, limit = maxBytes) {
     // The relay envelope carries the tool payload plus a little framing. Accept the
-    // full transport ceiling, then cut locally to --max-bytes, so a large but valid
+    // full relay ceiling, then cut locally to --max-bytes, so a large but valid
     // result is truncated rather than reported as a failure.
-    const bound = MAX_MESSAGE_BYTES;
+    const bound = MAX_RELAY_BYTES;
     const source = response?.body ?? response;
     if (!source || typeof source.getReader !== 'function') return readAsyncText(source, bound);
     // Read the whole body; on an error the response is simply discarded, so no
@@ -554,17 +561,31 @@ export async function createMcpServer(options = {}) {
       chunks.push(Buffer.from(value ?? new Uint8Array()));
     }
     void signal;
+    // fatal:false replaces malformed sequences instead of throwing.
     return new TextDecoder('utf-8', {fatal: false}).decode(Buffer.concat(chunks, total));
   }
 
   function successResult(tool, value) {
     const cleaned = sanitize(value, secrets);
-    const {value: bounded, truncated} = truncateValue(cleaned, maxBytes);
-    const payload = {untrusted: true, tool, result: bounded};
+    // Reserve room for the {untrusted, tool, result} wrapper so the wrapper itself
+    // can never push the budget over --max-bytes. MAX_MESSAGE_BYTES is a REQUEST
+    // bound and must not cap results: a large read is truncated, not refused.
+    let wrapperBytes = 64;
+    try { wrapperBytes = jsonBytes({untrusted: true, tool, result: null}); } catch {}
+    const budget = Math.max(256, maxBytes - wrapperBytes);
+    const {value: bounded, truncated} = truncateValue(cleaned, budget);
+    let text;
+    try { text = JSON.stringify({untrusted: true, tool, result: bounded}); } catch (error) {
+      log('stringify-failed', error?.name ?? 'Error');
+      text = JSON.stringify({untrusted: true, tool, result: null});
+    }
+    const fit = byteLength(text) <= maxBytes;
+    const result = fit ? bounded : {truncated: true, note: '结果超出大小上限。'};
+    if (!fit) text = JSON.stringify({untrusted: true, tool, result});
     return {
-      content: [{type: 'text', text: JSON.stringify(payload)}],
-      structuredContent: {untrusted: true, tool, truncated, result: bounded},
-      ...(truncated ? {_meta: {truncated: true, maxBytes}} : {}),
+      content: [{type: 'text', text}],
+      structuredContent: {untrusted: true, tool, truncated: truncated || !fit, result: result ?? null},
+      ...(truncated || !fit ? {_meta: {truncated: true, maxBytes}} : {}),
     };
   }
 
@@ -806,9 +827,12 @@ function sendJson(res, status, value, extraHeaders = {}) {
   res.end(body);
 }
 
-export async function startHttpTransport(app, {port = 0, host = '127.0.0.1', token, maxBodyBytes = MAX_MESSAGE_BYTES} = {}) {
+export async function startHttpTransport(app, {port = 0, host = '127.0.0.1', token, maxBodyBytes = MAX_MESSAGE_BYTES, allowedHosts = []} = {}) {
   if (host !== '127.0.0.1') return Promise.reject(new Error('HTTP 模式只允许绑定 127.0.0.1'));
   if (!/^[a-f0-9]{64}$/.test(token ?? '')) return Promise.reject(new Error('缺少 Bearer 令牌'));
+  // Additional Host values (overlay names/IPs) that clients legitimately send.
+  const allow = (Array.isArray(allowedHosts) ? allowedHosts : String(allowedHosts ?? '').split(','))
+    .map(value => String(value).trim().toLowerCase().replace(/:\d+$/, '')).filter(Boolean);
   const httpServer = createServer(async (req, res) => {
     let port_;
     try {
@@ -816,6 +840,14 @@ export async function startHttpTransport(app, {port = 0, host = '127.0.0.1', tok
       const presented = (req.headers.authorization ?? '').replace(/^Bearer\s+/i, '');
       if (!equalToken(presented, token)) return sendJson(res, 401, {jsonrpc: '2.0', id: null, error: {code: -32001, message: '需要 Bearer 令牌。'}}, {'www-authenticate': 'Bearer'});
       if (req.headers.origin) return sendJson(res, 403, {jsonrpc: '2.0', id: null, error: {code: -32002, message: '拒绝浏览器来源。'}});
+      // Reject a Host that is neither this loopback endpoint nor an explicitly
+      // allowed overlay host, so DNS rebinding and blind reverse proxies fail.
+      const requestHost = String(req.headers.host ?? '').toLowerCase().replace(/:\d+$/, '');
+      const privateV4 = /^(?:10|127)\.\d{1,3}\.\d{1,3}\.\d{1,3}$/;
+      const privateV6 = /^(?:::1|\[::1\])$/;
+      if (!['127.0.0.1', 'localhost', '[::1]', '::1', ...allow].includes(requestHost) && !privateV4.test(requestHost) && !privateV6.test(requestHost)) {
+        return sendJson(res, 403, {jsonrpc: '2.0', id: null, error: {code: -32002, message: '拒绝未知主机名。'}});
+      }
       const url = new URL(req.url ?? '/', `http://127.0.0.1:${port_}`);
       if (url.pathname === '/health') {
         if (req.method !== 'GET') return sendJson(res, 405, {jsonrpc: '2.0', id: null, error: {code: -32601, message: '只支持 GET。'}}, {allow: 'GET'});

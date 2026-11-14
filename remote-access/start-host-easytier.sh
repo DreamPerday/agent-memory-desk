@@ -23,13 +23,13 @@
 #
 # Usage:
 #   sudo --preserve-env=EASYTIER_NETWORK_NAME,EASYTIER_NETWORK_SECRET,EASYTIER_PEERS \
-#     bash remote-access/start-host-easytier.sh --overlay-ipv4 10.144.144.1 --mcp-port 8437
+#     bash remote-access/start-host-easytier.sh --overlay-ipv4 10.144.144.1 --mcp-port 8770
 #
 # Options:
 #   --network-name NAME     defaults to $EASYTIER_NETWORK_NAME
 #   --overlay-ipv4 ADDR     this host's overlay IPv4 (literal, e.g. 10.144.144.1)
 #                           defaults to $EASYTIER_HOST_OVERLAY_IPV4
-#   --mcp-port PORT         memory-desk MCP port, must be loopback-only (default 8437)
+#   --mcp-port PORT         memory-desk MCP port, must be loopback-only (default 8770)
 #   --peers LIST            comma-separated peer URLs, defaults to $EASYTIER_PEERS
 #   --exe-dir DIR           folder with easytier-core / easytier-cli (default PATH)
 #   --mapped-listener URL   manual public listener address; wildcard refused
@@ -53,7 +53,7 @@ esac
 NETWORK_NAME="$(env_any EASYTIER_NETWORK_NAME ET_NETWORK_NAME)"
 OVERLAY_IPV4="$(env_any EASYTIER_HOST_OVERLAY_IPV4 ET_HOST_OVERLAY_IPV4)"
 MCP_PORT="$(env_any ET_MCP_PORT EASYTIER_MCP_PORT)"
-: "${MCP_PORT:=8437}"
+: "${MCP_PORT:=8770}"
 PEERS="$(env_any EASYTIER_PEERS ET_PEERS)"
 EXE_DIR=""
 MAPPED_LISTENER=""
@@ -145,16 +145,24 @@ esac
 log "OK: $MCP_PORT is loopback-only"
 
 # ------------------------------------------------------------- 4. token file
-# Only presence and length are inspected. The value is never read into a
-# printable variable, never compared, and never printed.
+# Contract verified against mcp-server.mjs: ensureMcpToken() CREATES
+# data/mcp-token on its first HTTP run as 32 random bytes hex (exactly 64
+# lowercase hex chars, mode 0600), and REFUSES TO START if an existing file
+# holds anything else. So the token is never generated here; only its shape is
+# checked, and the value is never read into a printable variable.
 APP_ROOT="$(CDPATH= cd -- "$SCRIPT_DIR/.." && pwd)"
 TOKEN_PATH="$APP_ROOT/data/mcp-token"
 [ -f "$TOKEN_PATH" ] || fail "Bearer token file not found: $TOKEN_PATH" \
-  'If the MCP server creates its token on first run, make one authenticated request to it (or check its startup log) so data/mcp-token appears, then re-run. To provision one yourself, write 32 random bytes as hex to that path. data/ is git-ignored. This script never creates or prints tokens.'
-TOKEN_LEN="$(tr -d '[:space:]' <"$TOKEN_PATH" | wc -c | tr -d ' ')"
-[ "$TOKEN_LEN" -ge 32 ] || fail "data/mcp-token holds only $TOKEN_LEN characters." \
-  'Use a high-entropy token (a 64-char hex string, i.e. 32 random bytes, is typical). The value was not printed.'
-log "Bearer token file present ($TOKEN_LEN chars, not printed): $TOKEN_PATH"
+  'mcp-server.mjs creates it on its first HTTP run. Start the MCP server once (node mcp-server.mjs --http <port>), then re-run this script. This script never creates or prints tokens.'
+TOKEN_TRIMMED="$(tr -d '[:space:]' <"$TOKEN_PATH")"
+TOKEN_LEN="$(( ${#TOKEN_TRIMMED} ))"
+token_ok=0
+[ "$TOKEN_LEN" -eq 64 ] && printf '%s' "$TOKEN_TRIMMED" | grep -qE '^[a-f0-9]{64}$' && token_ok=1
+unset TOKEN_TRIMMED
+[ "$token_ok" -eq 1 ] || fail \
+  "data/mcp-token is not exactly 64 lowercase hex characters ($TOKEN_LEN chars seen)." \
+  'mcp-server.mjs only accepts 32 random bytes as hex. Delete an invalid file and let the server recreate it. The value was not printed.'
+log "Bearer token file present and well-formed (64 hex chars, not printed): $TOKEN_PATH"
 
 # ------------------------------------------------------- 4. build the plan
 HOST_LABEL="md-host-$(hostname 2>/dev/null | tr 'A-Z' 'a-z' | tr -cd 'a-z0-9-' | cut -c1-40)"
