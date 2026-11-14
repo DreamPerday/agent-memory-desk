@@ -1,88 +1,161 @@
-# EasyTier remote access (read-only MCP)
+# EasyTier remote access (read-only MCP) — the setup that was actually run
 
-Goal: any remote computer that joins your EasyTier network can read this computer's
-Agent Memory through the read-only MCP endpoint, while the Memory Desk panel stays
-private on `127.0.0.1:8436`.
+This is the topology that was built and verified, not a proposal. Replacements for
+site-specific values are marked `<...>`; never commit the real secret or token.
 
-## Topology
+## Verified topology
 
 ```
-remote client ──EasyTier virtual network── host (this PC)
-   codex / claude / dsh                        127.0.0.1:8436  Memory Desk panel (NOT shared)
-                                              127.0.0.1:8770  read-only MCP  (shared)
-   EasyTier subnet forwards <host-vip>:8770 ──┘
+your PC (host)                      relay (public cloud)          other PC (client)
+ TUN et_8_wgmd                       10.144.144.10/24              10.144.144.2/24
+ 10.144.144.1/24                     tcp/udp :11010                codex / claude / dsh
+ 127.0.0.1:8436  panel  (NOT shared)                              
+ 127.0.0.1:8770  MCP    (shared)      
+ port_forward 10.144.144.1:8770 -> 127.0.0.1:8770
 ```
 
-## Host steps
+What was observed: three nodes in `easytier-cli peer` (relay `.10`, host `.1` at ~20 ms,
+client `.2` at ~29 ms); the host listened on both `127.0.0.1:8770` and
+`10.144.144.1:8770`; `GET http://10.144.144.1:8770/health` with the Bearer token
+returned `200 {"ok":true,...}`. The panel port 8436 was never published.
 
-1. Install EasyTier (`easytier-core` and `easytier-cli`) and verify with
-   `easytier-core --version`.
-2. Start the MCP endpoint on loopback only:
+## 1. Relay node on the public server (Linux)
 
-   ```powershell
-   node mcp-server.mjs --data-dir <repo>\data --project bind-<uuid> --http 8770
-   ```
+Run once: [`server-install-easytier.sh`](../server-install-easytier.sh) then
+[`server-setup-relay.sh`](../server-setup-relay.sh).
 
-   The first run creates `data/mcp-token` (64 hex, mode 0600).
-3. Join the EasyTier network:
+- The installer pins a fixed release (`v2.4.5`) and downloads through
+  `https://ghfast.top/` because the server cannot reach github.com directly
+  (`curl (56) unexpected eof`). Verify the archive yourself if you re-run it.
+- The setup script generates the network secret, stores it in `/etc/easytier/secret`
+  (mode 0600) and installs `easytier-relay.service` with `Restart=always`.
+- The secret is printed **once** by the setup script. Copy it out of band; it is not
+  recoverable from the repo.
 
-   ```powershell
-   $env:ET_NETWORK_NAME = '<network>'
-   $env:ET_NETWORK_SECRET = '<secret>'   # environment only, never committed
-   ./remote-access/host-start.ps1 -McpPort 8770
-   ```
+Check the relay:
 
-   The script starts EasyTier with a subnet proxy so peers can reach the host's
-   loopback port. Inspect the resulting virtual IP with `easytier-cli node`.
-4. Share the host virtual IP and port with the remote computer; copy the token
-   out of band (password manager or a secure channel), never through chat logs.
+```bash
+systemctl status easytier-relay --no-pager
+ss -lntu | grep 11010
+easytier-cli -p 127.0.0.1:15888 peer
+```
 
-## Remote steps
+**Cloud firewall matters more than the server firewall.** `ufw` was inactive and the
+`iptables` INPUT policy was `ACCEPT`, yet the server could not connect to its own
+public IP on 11010 — the cloud security group was dropping it. Allow **inbound TCP
+11010 and UDP 11010** in the provider console. Only after that did the host reach the
+relay.
+
+## 2. Host configuration (EasyTier desktop app)
+
+```toml
+instance_name = "easytier_zy"
+instance_id = "<keep the generated id>"
+ipv4 = "10.144.144.1/24"
+dhcp = false
+listeners = ["tcp://0.0.0.0:11010", "udp://0.0.0.0:11010"]
+
+[network_identity]
+network_name = "<network>"
+network_secret = "<secret from the relay setup>"
+
+[[peer]]
+uri = "tcp://<relay-public-ip>:11010"
+
+[[port_forward]]
+bind_addr = "10.144.144.1:8770"
+dst_addr = "127.0.0.1:8770"
+proto = "tcp"
+
+[flags]
+dev_name = "et_8_wgmd"
+private_mode = true
+```
+
+Two mistakes worth avoiding, both of which were made here first:
+
+- `uri = "tcp://0.0.0.0:11010"` points the node at itself. EasyTier reports
+  `failed to parse peer uri` when the host is empty (`tcp://:11010`), and silently
+  wastes attempts when it is `0.0.0.0`.
+- `network_secret = ""` leaves the network open to anyone who guesses the name.
+
+Only the host needs `[[port_forward]]`. The direction is **ingress overlay → loopback
+target**: `bind_addr` is the address peers dial, `dst_addr` is where the MCP server
+actually listens. Reversing them loops traffic back into the overlay.
+
+## 3. Client configuration (every other computer)
+
+```toml
+instance_name = "easytier_zy"
+ipv4 = "10.144.144.2/24"       # .3, .4 ... must be unique
+dhcp = false
+listeners = ["tcp://0.0.0.0:11010", "udp://0.0.0.0:11010"]
+
+[network_identity]
+network_name = "<network>"
+network_secret = "<secret from the relay setup>"
+
+[[peer]]
+uri = "tcp://<relay-public-ip>:11010"
+
+[flags]
+private_mode = true
+```
+
+Differences from the host: omit `instance_id` (let it generate), use a different
+`ipv4`, and drop `[[port_forward]]` entirely.
+
+## 4. Point a client at the memory tools
+
+The token lives in the host's `data/mcp-token`. Move it to the other computer out of
+band; never paste it into chat, a repository, or a shell history file.
 
 ```powershell
-$env:MEMORY_DESK_MCP_TOKEN = '<token>'
-Invoke-RestMethod http://<host-vip>:8770/health
-codex mcp add tencent-memory-remote --url http://<host-vip>:8770/mcp --bearer-token-env-var MEMORY_DESK_MCP_TOKEN
+$env:MEMORY_DESK_MCP_TOKEN = '<token from host data/mcp-token>'
+codex mcp add tencent-memory-remote --url http://10.144.144.1:8770/mcp --bearer-token-env-var MEMORY_DESK_MCP_TOKEN
 ```
 
-Claude Code:
+### Prove the tools are reachable — run this on the client
+
+The network being up does not prove the client can call tools. Check in this order:
 
 ```powershell
-claude mcp add --transport http tencent-memory-remote http://<host-vip>:8770/mcp --header "Authorization: Bearer $env:MEMORY_DESK_MCP_TOKEN"
+# 1. transport + auth
+curl.exe -s -H "Authorization: Bearer $env:MEMORY_DESK_MCP_TOKEN" http://10.144.144.1:8770/health
+# expect: {"ok":true,...}
+
+# 2. tool catalogue (13 read-only tools)
+curl.exe -s -X POST http://10.144.144.1:8770/mcp -H "Authorization: Bearer $env:MEMORY_DESK_MCP_TOKEN" `
+  -H "content-type: application/json" `
+  -d '{"jsonrpc":"2.0","id":1,"method":"tools/list"}'
+
+# 3. a real read
+curl.exe -s -X POST http://10.144.144.1:8770/mcp -H "Authorization: Bearer $env:MEMORY_DESK_MCP_TOKEN" `
+  -H "content-type: application/json" `
+  -d '{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"core_read","arguments":{}}}'
+# expect L3 profile text inside the result
 ```
 
-DSH CLI: add an `@deepseek-ai/dsh-mcp-client` row with `transport: http`, `url`, and an
-authorization header, or use the stdio variant over an SSH session.
+If step 2 works but the client still shows no tools, the client has not reloaded its
+MCP configuration — restart Codex/ChatGPT (or `codex mcp list` to confirm the entry).
 
-## Fallback: SSH tunnel (no EasyTier)
+## 5. Security rules that must hold
 
-```powershell
-ssh -N -L 8770:127.0.0.1:8770 <user>@<host>
-```
+- Publish **only** port 8770. Port 8436 hosts the Memory Desk panel, whose login
+  shortcut exchanges the browser alias for the real business credential.
+- The token protects every project connected on the host; rotate it by deleting
+  `data/mcp-token` and restarting the MCP endpoint.
+- `private_mode = true` plus a non-empty `network_secret` keeps strangers out of the
+  overlay, but the security group opens 11010 to the internet. Narrow it to your
+  egress IP once it is stable.
+- The relay only forwards overlay traffic; it stores no memory content.
 
-Then use `http://127.0.0.1:8770/mcp` on the remote computer.
+## 6. Verified vs not verified
 
-## Access control
+Verified: relay service active and listening; host and client both peer with it;
+overlay port forwarding active; `health` and the read path returning 200 from the
+host side; 101/101 MCP simulated tests; live stdio and HTTP reads of the L3 profile.
 
-- Only `POST /mcp` and `GET /health` exist; both require the Bearer token.
-- Requests carrying `Origin` are rejected, so browsers cannot reach it.
-- The token grants read access to every connected project on the host. Rotate by
-  deleting `data/mcp-token` and restarting the MCP endpoint.
-- Do not publish port 8436. Its local-login proxy exchanges the real business
-  credential for a temporary alias; exposing it exposes the whole tenant.
-
-## Troubleshooting
-
-| Symptom | Check |
-|---|---|
-| `401 Unauthorized` | Token mismatch; compare `data/mcp-token` on the host with `MEMORY_DESK_MCP_TOKEN` |
-| Connection refused | MCP endpoint not running, or EasyTier subnet proxy not publishing 8770 |
-| `PROJECT_AMBIGUOUS` | Start with `--project bind-<uuid>` |
-| `PROJECT_INACTIVE` / `PROJECT_REVOKED` | Memory Desk not running, or the binding was disconnected |
-
-## Verified and unverified
-
-Verified locally: stdio tool calls read the live L3 profile and 14 scene entries, and
-reject tenant injection and write tools. Not yet executed: two real computers over
-EasyTier, HTTP transport against a second machine, and client-side tool invocation
-inside the ChatGPT app or DSH CLI.
+Not verified: a tool call **issued by an AI client on the other computer**. That
+machine was not operated from here, so this stays open until someone runs the step-4
+checks on it. Claude Code is not installed anywhere in this setup.

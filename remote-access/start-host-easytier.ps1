@@ -132,21 +132,26 @@ if ($McpPort -eq 8436) {
 }
 
 if (-not $Peers) { $Peers = Get-EnvAny @('EASYTIER_PEERS', 'ET_PEERS') }
-if ([string]::IsNullOrWhiteSpace($Peers)) {
-  Write-Fail -Reason 'No peers are configured (EASYTIER_PEERS / -Peers).' `
-    -Hint 'Give at least one shared-node or static peer URL, e.g. tcp://203.0.113.10:11010. Without a peer the two machines cannot discover each other.'
-}
 $peerList = @()
-foreach ($p in ($Peers -split ',')) {
-  $t = $p.Trim()
-  if (-not $t) { continue }
-  if ($t -notmatch '^(?i)(tcp|udp|ws|wss|wg|quic|faketcp)://[^\s/]+$') {
-    Write-Fail -Reason ('Peer "' + $t + '" is not a valid EasyTier peer URL.') `
-      -Hint 'Expected protocol://host:port such as tcp://203.0.113.10:11010'
+if ([string]::IsNullOrWhiteSpace($Peers)) {
+  Write-Step 'No peer node configured. Starting as a standalone host; peers can join later once a reachable node address is set (EASYTIER_PEERS, e.g. tcp://<public-node>:11010).'
+} else {
+  foreach ($p in ($Peers -split ',')) {
+    $t = $p.Trim()
+    if (-not $t) { continue }
+    # Host part must not be empty: tcp://:11010 is what EasyTier rejects with
+    # "failed to parse peer uri".
+    if ($t -match '^(?i)(tcp|udp|ws|wss|wg|quic|faketcp)://:') {
+      Write-Fail -Reason ('Peer "' + $t + '" has no host; only a port was given.') `
+        -Hint 'Write the node address before the port, e.g. tcp://203.0.113.10:11010'
+    }
+    if ($t -notmatch '^(?i)(tcp|udp|ws|wss|wg|quic|faketcp)://[A-Za-z0-9.\-\[\]]+(?::\d{1,5})?/?$') {
+      Write-Fail -Reason ('Peer "' + $t + '" is not a valid EasyTier peer URL.') `
+        -Hint 'Expected protocol://host:port such as tcp://203.0.113.10:11010'
+    }
+    $peerList += $t
   }
-  $peerList += $t
 }
-if ($peerList.Count -eq 0) { Write-Fail -Reason 'EASYTIER_PEERS contained no usable entries.' }
 $MappedListener = Assert-LoopbackMappedListener -MappedListener $MappedListener
 
 # ---------------------------------------- 2. the app must be up + loopback-only

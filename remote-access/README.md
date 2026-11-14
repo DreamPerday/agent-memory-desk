@@ -2,6 +2,10 @@
 
 This folder lets another computer use the Agent Memory running here, through a read-only MCP endpoint. The Memory Desk panel stays private.
 
+**The exact setup that was built runs through a public relay server.** See
+[`docs/easytier.md`](docs/easytier.md) for the verified topology, the host and client
+TOML, and the three commands that prove a client can actually call the tools.
+
 ## Pieces
 
 | File | Purpose |
@@ -11,8 +15,21 @@ This folder lets another computer use the Agent Memory running here, through a r
 | `host-start.ps1` | Starts the MCP HTTP endpoint and joins EasyTier, publishing only that port |
 | `client-codex.ps1` | Registers the remote endpoint with Codex on another computer |
 | `client-claude-dsh.ps1` | Claude Code registration plus the DSH CLI patch row |
+| `server-install-easytier.sh` | Installs EasyTier on a Linux relay server that cannot reach github.com |
+| `server-setup-relay.sh` | Installs and starts the relay as a systemd service; generates the network secret |
 | `docs/local-clients.md` | Local client setup (ChatGPT/Codex, Claude Code, DSH CLI) |
-| `docs/easytier.md` | Network design, access control, troubleshooting |
+| `docs/easytier.md` | Verified topology, host/client config, proof steps, security rules |
+
+## Relay (optional, needed when the host is behind symmetric NAT)
+
+```bash
+scp -i <key> server-install-easytier.sh server-setup-relay.sh root@<server>:/root/
+ssh -i <key> root@<server> 'bash /root/server-install-easytier.sh'
+ssh -i <key> root@<server> 'bash /root/server-setup-relay.sh'   # prints the secret once
+```
+
+Then allow inbound **TCP and UDP 11010** in the cloud security group. The server
+firewall is usually not the blocker; the provider console is.
 
 ## Host
 
@@ -37,6 +54,16 @@ $env:MEMORY_DESK_MCP_TOKEN = '<token>'
 - The tools are read-only. Writes, project creation, conversation binding and settings changes are not exposed.
 - The token grants read access to every project connected on the host; delete `data/mcp-token` and restart the endpoint to rotate it.
 - Tokens and network secrets live in environment variables only; never commit them.
+
+## Status
+
+Verified: MCP 101/101 simulated tests; live stdio and HTTP reads of the L3 profile;
+relay service active; host and client both peered with it; overlay port forwarding
+live; `http://10.144.144.1:8770/health` returning 200.
+
+Still open: a tool call issued by the AI client on the other computer — that machine
+was not operated from here. Claude Code is not installed in this setup.
+
 
 ## Status
 

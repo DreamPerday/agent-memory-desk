@@ -34,4 +34,5 @@ Repository: https://github.com/DreamPerday/agent-memory-desk (private)
 
 - MCP: 101/101 simulated tests pass; live stdio and HTTP reads returned the L3 profile and 14 scene entries; tenant injection and write tools are rejected.
 - Auto Wiki: verified on a synthetic project (11 pages, then incremental version 3 to 7 with a new page).
-- Not verified here: a second physical computer over EasyTier, tool invocation inside the ChatGPT desktop app, and Claude Code (not installed).
+- Remote access: a public relay server was installed and runs as a systemd service; the host PC and a second PC both peer with it; the host's overlay port forwarding is live and `http://10.144.144.1:8770/health` returns 200. See [`remote-access/docs/easytier.md`](remote-access/docs/easytier.md) for the verified topology and the three commands that prove a client can call the tools.
+- Not verified here: a tool call issued by the AI client on the second computer (that machine was not operated from this repo's host), tool invocation inside the ChatGPT desktop app, and Claude Code (not installed).
