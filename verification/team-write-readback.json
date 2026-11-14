@@ -1,0 +1,18 @@
+{
+  "date":"2026-11-13",
+  "projectId":"agt-og77yp56g7",
+  "writerSession":"018ead50-ab8e-42ee-80f2-b49d558d24e1",
+  "readerSession":"session-40ec3ced-da22-4dba-be99-a1051f2650ee",
+  "confirmedFragments":2,
+  "pending":false,
+  "bucket":"gpt-memory-v1-c5071225f6463300b57a72a41ee448d8f23f169ce04e2be049701b9ac1ad6a0a",
+  "readbackTool":"tencent_memory_search",
+  "query":"MD-TEAM-RECALL-20261113-7F2A",
+  "ok":true,
+  "matchingMessageId":"msg-84ff5c0725bf41f8a721bd7f89fa097c",
+  "matchingSourceSession":"018ead50-ab8e-42ee-80f2-b49d558d24e1",
+  "exactMarkerFound":true,
+  "score":0.9653071499979172,
+  "searchPartial":true,
+  "scopeOfEvidence":"A real DSH teammate wrote two confirmed fragments through the connector, and Lead retrieved the teammate's exact synthetic marker from the same project. Partial=true was retained: this is not a claim that every source or result was complete. No prior historical reference instructions were executed."
+}

@@ -1,0 +1,19 @@
+{
+  "name": "@local/dsh-project-memory-full",
+  "version": "2.0.2",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./full-host-v2.0.2.mjs",
+    "./host-v2.0.2": "./full-host-v2.0.2.mjs",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg",
+    "./host-v2.0.2/locale/*.json": "./locale/*.json",
+    "./host-v2.0.2/icon": "./icon.svg"
+  },
+  "files": [
+    "full-host-v2.0.2.mjs", "index.mjs", "engine.mjs", "full-sync.mjs",
+    "full-runtime.mjs", "cordis.patch.yml", "locale/*.json", "icon.svg", "README.md"
+  ],
+  "dsh": { "bundle": { "patch": "./cordis.patch.yml" } }
+}

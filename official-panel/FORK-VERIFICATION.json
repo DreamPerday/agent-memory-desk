@@ -1,0 +1,59 @@
+{
+  "sourceDirectory": "D:\\养猪\\软件编写调试\\tdbam\\MemoryPanel\\web",
+  "archive": "D:\\养猪\\软件编写调试\\tdbam-feat-server_team.tar.gz",
+  "archivePaxCommit": "42d4cde50c5a83182fced8c584f9ddb32a620615",
+  "archiveFullyMatchesCopiedSource": true,
+  "archiveComparedFiles": 216,
+  "archiveMissingFiles": [],
+  "archiveMismatches": [],
+  "sourceFileCount": 216,
+  "sourceTreeSha256": "71a445b230b589acddd177ce63e68959123fa8a0cbcd2272b8815f8bcbdb26f9",
+  "manifestSha256": "9cbb7fc9ff2c84f4bc094a0ed5a8eaba9f9e52baad78e2d197c5e73d811e692c",
+  "sourceStillMatchesCopiedSnapshot": true,
+  "missingForkFiles": [],
+  "unchangedFileCount": 211,
+  "changedFiles": [
+    {
+      "path": ".gitignore",
+      "sha256": "71c4caf04ce0a2d5aabe85c056213d65e7788d3653b460348b6faf091fb9ce5e",
+      "bytes": 127,
+      "sourceStillMatchesCopiedSnapshot": true,
+      "forkSha256": "50038b6ee00276817e2c90484887a408bc4e45ac2533f55e5d4b23f9d1daed5e",
+      "changed": true
+    },
+    {
+      "path": "src/App.tsx",
+      "sha256": "93bb608e988ef96e35125c5cb9274a98bc0442b2f7b394d4751df698ce1a4e58",
+      "bytes": 2496,
+      "sourceStillMatchesCopiedSnapshot": true,
+      "forkSha256": "85e8c31bbf3656cec41f53fc3b74487ed92035d0d9d4d64de76048b6a15a9458",
+      "changed": true
+    },
+    {
+      "path": "src/components/LoginGate.tsx",
+      "sha256": "8f51db41e7a5489ecb31afaacfa55fbb499684245d3385f16944079c0692968d",
+      "bytes": 24643,
+      "sourceStillMatchesCopiedSnapshot": true,
+      "forkSha256": "d04d1f3a435079b0bd1949a2f7eb9cdc0c23e16b83991b68d528dedd2e7b4fd2",
+      "changed": true
+    },
+    {
+      "path": "src/i18n/index.ts",
+      "sha256": "b8fa6b243dc888a283f81039e519b9bfac816a36c4e6b0369b461b7c2fa1a719",
+      "bytes": 1474,
+      "sourceStillMatchesCopiedSnapshot": true,
+      "forkSha256": "5d6c3f6ee9bd59f921b094af9f7aba550fd61e63e0378633ba46856cddfa0057",
+      "changed": true
+    },
+    {
+      "path": "src/layouts/GlobalHeader/index.tsx",
+      "sha256": "5f3f0819c7170ecacc106c06560108122895fbd4b417bdc4b70f32a3d2b5d087",
+      "bytes": 8205,
+      "sourceStillMatchesCopiedSnapshot": true,
+      "forkSha256": "17e4730bb7cd1f826a9b8bdb88c6c0a4f508d7561c80506b943ef7184a24ea6d",
+      "changed": true
+    }
+  ],
+  "upstreamLicenseSha256": "bcaf06dea1a63d27aab5633035b620e0127295583456c2a9402565ef63ecb0b0",
+  "forkLicenseSha256": "bcaf06dea1a63d27aab5633035b620e0127295583456c2a9402565ef63ecb0b0"
+}

@@ -1,0 +1,16 @@
+{
+  "fixtureAgent": "agt-p4uy4pyyls",
+  "sharedOfficialTeam": true,
+  "productionSessionConnected": false,
+  "startedAt": "2026-11-14T02:41:10.409Z",
+  "samples": [
+    {
+      "at": "2026-11-14T02:41:10.503Z",
+      "bindingId": "bind-fixture",
+      "wikiId": null,
+      "state": "attention",
+      "error": "UNKNOWN"
+    }
+  ],
+  "finishedAt": "2026-11-14T02:41:10.505Z"
+}

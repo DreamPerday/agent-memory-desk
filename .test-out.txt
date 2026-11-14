@@ -1,0 +1,101 @@
+﻿▶ tool catalogue
+  ✔ exposes only the read-only allowlist and never pipeline_status (0.8712ms)
+  ✔ declares additionalProperties:false and no tenant/url/agent parameters anywhere (0.3758ms)
+✔ tool catalogue (2.0683ms)
+▶ argument validation
+  ✔ accepts strict limits 1..100 (0.3696ms)
+  ✔ rejects coercible, out-of-range, fractional and non-numeric limits (0.5601ms)
+  ✔ rejects tenant, URL, agent, session and operation parameters (0.2176ms)
+  ✔ rejects traversal, absolute and scheme-ish paths (0.2535ms)
+  ✔ refuses write operations and unknown tools at the translator (0.1504ms)
+  ✔ does not copy unknown prototype pollution keys into relay input (0.0915ms)
+✔ argument validation (1.9466ms)
+▶ project selection
+  ✔ selects the single enabled binding and sends server-owned routing (50.2771ms)
+  ✔ skips disabled bindings (47.2025ms)
+  ✔ reports PROJECT_UNBOUND with no bridge traffic (29.4971ms)
+  ✔ refuses to read across projects and lists the choices (14.4666ms)
+  ✔ binds the newest binding when several sessions share one project (12.4427ms)
+  ✔ honours --project and rejects a disabled, unknown or cross-project id (12.7965ms)
+  ✔ never targets a project id supplied by the model (9.2578ms)
+✔ project selection (176.5135ms)
+▶ no write operation can be reached
+  ✔ sends only allowlisted operations for every tool (10.564ms)
+  ✔ rejects write-shaped and pipeline tool names without traffic (8.9692ms)
+✔ no write operation can be reached (19.7252ms)
+▶ JSON-RPC protocol surface
+  ✔ initializes with a supported protocol version (0.2661ms)
+  ✔ answers ping, lists tools and stays silent for notifications (0.1444ms)
+  ✔ shutdown completes without any side effect (0.0801ms)
+  ✔ maps protocol errors to standard codes (0.3378ms)
+  ✔ supports batches and refills ids exactly (0.099ms)
+  ✔ treats malformed JSON-RPC envelopes as invalid requests (0.0505ms)
+✔ JSON-RPC protocol surface (11.0166ms)
+▶ redaction, truncation and status hiding
+  ✔ never returns the bridge token, business key or bucket ids (11.4051ms)
+  ✔ drops pipeline status keys from tool results (9.5946ms)
+  ✔ sanitize() is pure and sanitize([..]) handles hostile shapes (0.1645ms)
+  ✔ truncates oversized content within the byte budget (1.8866ms)
+  ✖ tool results honour --max-bytes end to end (23.6562ms)
+  ✖ rejects only payloads beyond the whole transport ceiling (17.2857ms)
+  ✔ reports transport failures with sanitized codes only (17.1792ms)
+  ✔ times out a hung bridge call (1018.918ms)
+  ✔ omits skill content unless include_content is true (82.628ms)
+✖ redaction, truncation and status hiding (1183.5418ms)
+▶ HTTP transport
+  ✔ creates data/mcp-token with 0600 and 64 hex chars, then reuses it (1.6644ms)
+  ✔ binds loopback only (0.5266ms)
+  ✔ requires the Bearer token (18.4239ms)
+  ✔ rejects browser origins even with a valid token (1.8188ms)
+  ✔ serves JSON-RPC, 202 for notifications and 413 for oversized bodies (5.4336ms)
+  ✔ rejects non-POST and unknown paths (5.201ms)
+✔ HTTP transport (118.7694ms)
+▶ CLI and configuration
+  ✔ parses stdio and HTTP arguments and rejects unknown ones (0.4062ms)
+  ✔ refuses non-loopback or credential-bearing server URLs and missing config (8.7969ms)
+  ✔ binds one database handle per server and releases it on close (10.6308ms)
+  ✔ rejects out-of-range transport bounds (7.6853ms)
+✔ CLI and configuration (27.8322ms)
+ℹ tests 42
+ℹ suites 8
+ℹ pass 40
+ℹ fail 2
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1620.5074
+
+✖ failing tests:
+
+test at mcp-server.test.mjs:451:3
+✖ tool results honour --max-bytes end to end (23.6562ms)
+  AssertionError [ERR_ASSERTION]: {"content":[{"type":"text","text":"{\"error\":\"INTERNAL\",\"message\":\"记忆服务未返回可用结果。\"}"}],"isError":true}
+      at TestContext.<anonymous> (file:///D:/%E5%85%BB%E7%8C%AA/%E8%BD%AF%E4%BB%B6%E7%BC%96%E5%86%99%E8%B0%83%E8%AF%95/memory-desk/mcp-server.test.mjs:458:12)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Suite.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+
+test at mcp-server.test.mjs:474:3
+✖ rejects only payloads beyond the whole transport ceiling (17.2857ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  + actual - expected
+  
+  + 'INTERNAL'
+  - 'TOO_LARGE'
+  
+      at TestContext.<anonymous> (file:///D:/%E5%85%BB%E7%8C%AA/%E8%BD%AF%E4%BB%B6%E7%BC%96%E5%86%99%E8%B0%83%E8%AF%95/memory-desk/mcp-server.test.mjs:480:12)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Suite.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 'INTERNAL',
+    expected: 'TOO_LARGE',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }

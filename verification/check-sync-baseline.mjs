@@ -1,0 +1,11 @@
+import {readFile} from 'node:fs/promises';
+import {createHash} from 'node:crypto';
+const current=await readFile(new URL('../full-connector/full-sync.mjs',import.meta.url),'utf8');
+let restored=current.replace('// Native ToolCallId values may carry an upstream suffix such as "|fc".\n// They are opaque message anchors, not a queue-key delimiter or a path.\n','');
+restored=restored.replace("const safeToolId=s=>typeof s==='string'&&s.length>0&&s.length<=128&&!/[\\x00-\\x20\\x7f]/.test(s);\nconst safeTool=s=>safeToolId(s)&&!s.includes('|');","const safeTool=s=>typeof s==='string'&&s.length>0&&s.length<=128&&!/[\\x00-\\x20|]/.test(s);");
+restored=restored.replaceAll('!safeToolId(id)','!safeTool(id)');
+restored=restored.replace("    }else if(e.type==='assistant/attempt'){\n      // Failed attempts can precede a successful retry in the same native step.\n      // Only the final committed assistant/message contributes semantic text.\n      if(!step||d.turn!==turn||d.step!==step.id)fail('SOURCE_INVALID');\n    }","    }else if(e.type==='assistant/attempt')bad=true;");
+const sha=s=>createHash('sha256').update(s).digest('hex');
+const expected='2722b899771ab374c3b219fbc93167088c92be915da353557502b1a4c3b2cb99';
+console.log(JSON.stringify({current:sha(current),withoutDocumentedFixes:sha(restored),matchesStableBaseline:sha(restored)===expected}));
+if(sha(restored)!==expected)process.exitCode=1;

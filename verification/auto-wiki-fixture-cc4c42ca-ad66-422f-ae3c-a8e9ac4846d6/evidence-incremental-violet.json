@@ -1,0 +1,36 @@
+{
+  "fixtureAgent": "agt-p4uy4pyyls",
+  "sharedOfficialTeam": true,
+  "productionSessionConnected": false,
+  "startedAt": "2026-11-14T02:56:57.133Z",
+  "samples": [
+    {
+      "at": "2026-11-14T02:56:57.729Z",
+      "bindingId": "bind-fixture",
+      "wikiId": "wiki-5gt3y9o3",
+      "state": "generating",
+      "error": null
+    },
+    {
+      "at": "2026-11-14T02:59:20.168Z",
+      "bindingId": "bind-fixture",
+      "wikiId": "wiki-5gt3y9o3",
+      "state": "ready",
+      "error": null
+    }
+  ],
+  "syntheticSceneAdded": true,
+  "readback": {
+    "status": "ready",
+    "version": "7",
+    "pageCount": 12,
+    "listedPages": 12,
+    "firstPagePath": "wiki/concepts/node-js-跨平台状态文件原子发布.md",
+    "readbackSHA256": "799546197daaa70fb1b4487645e1f9929633d839abf375093ea0c36bce7d9fff",
+    "readbackChars": 2765,
+    "rawFilesBefore": 2,
+    "rawFilesAfter": 2,
+    "duplicateFree": true
+  },
+  "finishedAt": "2026-11-14T02:59:20.649Z"
+}

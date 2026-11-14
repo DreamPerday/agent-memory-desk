@@ -1,0 +1,41 @@
+{
+  "at": "2026-11-14T03:27:10.406Z",
+  "release": "2.0.2",
+  "platformTests": {
+    "windows-auto-wiki": {
+      "tests": 172,
+      "pass": 172,
+      "fail": 0,
+      "sha256": "c6d3a35a18a6c483582f1b9b5005bb0648954651f30406e44912e5aba9737f04"
+    },
+    "linux-r4": {
+      "tests": 172,
+      "pass": 172,
+      "fail": 0,
+      "sha256": "07561e11bd3488d0c6663b51b939449281193af4c6a23349bc8678ec402f47d0"
+    }
+  },
+  "archives": [
+    {
+      "name": "memory-desk-2.0.2-r4-windows-linux.zip",
+      "bytes": 2090247,
+      "sha256": "0fac4cb5dd7a6a1a6a61e39844b19c727b7137f4a671d3f265d1fb8e7cd565d9"
+    },
+    {
+      "name": "memory-desk-2.0.2-r4-linux.tar.gz",
+      "bytes": 1932832,
+      "sha256": "6220c3412f84053d21cf6cf5ba25f7c1af2b973dd01d5e6a821a5c0a6aaaed0d"
+    }
+  ],
+  "fixtureEvidence": {
+    "evidence-resume.json": "1edea6e1b502e8ee88ab1055d184e4d0ec27176b00a44dbd4a6b82353d5d689e",
+    "evidence-incremental-violet.json": "aa6aa50465ca1791c65b4c537ec34f74bb08e2f4fa48fdf30ed8742dd3d0abbe",
+    "reconciliation.json": "c6847e2409b11cbd57992354a97bcb86bc15050e3cb6de13d8460da088953f7d"
+  },
+  "limits": [
+    "fixture project is synthetic and shares a team with production",
+    "production project auto Wiki not enabled",
+    "no browser click/visual verification",
+    "official raw/write team-level permission mitigated but not fixed by Tencent"
+  ]
+}

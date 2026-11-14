@@ -1,0 +1,78 @@
+{
+  "at": "2026-11-13T13:58:46.655Z",
+  "version": "2.0.2",
+  "release": "2.0.2-r2",
+  "platformTests": {
+    "windows": {
+      "tests": 148,
+      "pass": 148,
+      "fail": 0,
+      "log": "verification/windows-tests-2.0.2-r2.log",
+      "sha256": "55bfb389d5d2a0a772be71442248eb6ff420362244ffd6e38951e961242bbb17"
+    },
+    "linux": {
+      "tests": 148,
+      "pass": 148,
+      "fail": 0,
+      "log": "verification/linux-tests-2.0.2-r2.log",
+      "sha256": "1828df0dd5d15b916ad711887a81f4be5cfcdd5fc535d25cd5e3c598a47a4379"
+    }
+  },
+  "cleanUnpackSmoke": {
+    "windows": {
+      "node": "v24.21.0",
+      "officialUI": true,
+      "emptyOnboarding": true,
+      "platformPairing": true,
+      "fullConnectorImport": true
+    },
+    "linux": {
+      "node": "v24.22.3",
+      "image": "node:24-bookworm-slim",
+      "officialUI": true,
+      "emptyOnboarding": true,
+      "platformPairing": true,
+      "fullConnectorImport": true
+    }
+  },
+  "archiveVerification": {
+    "files": 280,
+    "allSHA256Match": true,
+    "zipTarContentsIdentical": true,
+    "containsLocalData": false
+  },
+  "archives": [
+    {
+      "name": "memory-desk-2.0.2-r2-windows-linux.zip",
+      "bytes": 2067586,
+      "sha256": "dfbe21c6d3cf05f355c47bd91bbd88e11bd49a2c297db19724c6b93284c684b4"
+    },
+    {
+      "name": "memory-desk-2.0.2-r2-linux.tar.gz",
+      "bytes": 1916447,
+      "sha256": "bb1d016bd95e2901e5793f701b1411cc6edbee24150f7fbaf7650ee770f02352"
+    }
+  ],
+  "sources": {
+    "server.mjs": "0eaa911ff202486aaa014115542124c861cfae597802a1de0ed442956f53a412",
+    "official-core.mjs": "870e6948887a2b69621ec073b20b2061d7aa8b1e8ad96007daa117325aef9b35",
+    "official-panel-proxy.mjs": "29b217cb8d66b4b18041ff6c6e63b6198db4d472acf970a69936fad76bd92be4",
+    "full-connector/index.mjs": "fce0d0e879afc9efbc524c68fd5076ddd488749baa7e72941ecf4ef533acb109",
+    "full-connector/full-runtime.mjs": "245e107bff854e6686fe9ee043bb4055cfea2b21c9fa09af1f9c0245cd8ebe41",
+    "full-connector/full-sync.mjs": "c27a89fca7b8d4c38b0534dc1b566a9934e0575e7aca74b5fc44a43571150ce8"
+  },
+  "liveEvidence": {
+    "file": "runtime-live-2.0.2.json",
+    "sha256": "caf6f5bc6960ff2bd60f031bf77448cd3c702422804dadd255488fa7b7096205"
+  },
+  "nativeTeammateSkill": {
+    "file": "native-teammate-skill-proof.json",
+    "sha256": "f59595182b5894fc71db1472184e6a4dc21c5050a999e0b6ee10419689e39649"
+  },
+  "limits": [
+    "No browser visual/click verification",
+    "No live bound Wiki/CodeGraph content available",
+    "Borrowed chat-memory read/ACL is covered offline; current project has no borrowed source"
+  ],
+  "supersedes": "1.1.0 raw-only release; first 2.0.2 package is retained, use r2"
+}

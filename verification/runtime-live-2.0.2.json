@@ -1,0 +1,49 @@
+{
+  "at": "2026-11-13T13:46:31.329Z",
+  "version": "2.0.2",
+  "main": {
+    "bindingId": "bind-2a56454b-7fdf-46c7-9a94-ee35e69721ae",
+    "project": "agt-og77yp56g7",
+    "status": "ready",
+    "error": null,
+    "nextSeq": 11833
+  },
+  "nativeSkill": {
+    "name": "tencent-pig-literature-breakthrough-review-c6bd2bac",
+    "id": "skl-KlIuACFWma4E",
+    "version": 2,
+    "contentChars": 3683,
+    "contentSHA256": "b0fe4657b15ae4f747c4a1bbfcec82f2eccbc389a112b287a7fcf4e6dc6b8d17",
+    "leadNativeLoad": "Observed successful skill tool call in this session",
+    "memberProof": "native-teammate-skill-proof.json"
+  },
+  "layeredContext": {
+    "partial": false,
+    "coreChars": 3650,
+    "sceneCount": 13,
+    "sceneBodyChars": 1374,
+    "borrowedSources": 0,
+    "recallOK": true
+  },
+  "memberIngest": {
+    "sessionId": "018ead50-ab8e-42ee-80f2-b49d558d24e1",
+    "project": "agt-og77yp56g7",
+    "parentBindingId": "bind-2a56454b-7fdf-46c7-9a94-ee35e69721ae",
+    "acceptedMemoryMessages": 6,
+    "acceptedSkillMessages": 130,
+    "newOfficialSkill": {
+      "id": "skl-G63bsLtpI5MN",
+      "name": "official-borrowed-memory-read",
+      "version": 3,
+      "taskId": "skill-extract-task-75d51af4",
+      "matchedRealMemberArchiveReceipt": true
+    }
+  },
+  "officialUI": {
+    "staticBundles": 1,
+    "localLogin": true,
+    "opaqueAliasVerified": true,
+    "aliasWithoutCookieRejected": true,
+    "visualClickVerification": false
+  }
+}

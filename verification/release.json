@@ -1,0 +1,16 @@
+{
+  "archives": [
+    {
+      "name": "memory-desk-1.1.0-windows-linux.zip",
+      "bytes": 98068,
+      "sha256": "782be3780788b12a444d0477cf4cc25426bdfbb5602e12e1daacb9fdd4b5097d"
+    },
+    {
+      "name": "memory-desk-1.1.0-linux.tar.gz",
+      "bytes": 86593,
+      "sha256": "79c0458eaf9d349cb5e420808656b9740623e84619278af21c4a2f18ea3d22c7"
+    }
+  ],
+  "files": 34,
+  "containsLocalData": false
+}

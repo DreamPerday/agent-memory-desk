@@ -1,0 +1,9 @@
+{
+ "name":"memory-desk",
+ "version":"2.0.2",
+ "private":true,
+ "type":"module",
+ "description":"Official Tencent Memory Hub with Windows/Linux project and DSH team integration",
+ "engines":{"node":">=24"},
+ "scripts":{"start":"node server.mjs","test":"node --test auto-wiki.test.mjs auto-wiki-transport.test.mjs auto-wiki-runtime.test.mjs auto-wiki-scheduler.test.mjs backend.test.mjs server.test.mjs mcp-server.test.mjs official-core.test.mjs official-panel-proxy.test.mjs connector/engine.test.mjs connector/connector.test.mjs full-connector/full-sync.test.mjs full-connector/full-runtime.test.mjs full-connector/full-connector.test.mjs official-panel/tests/dsh-integration.test.mjs"}
+}

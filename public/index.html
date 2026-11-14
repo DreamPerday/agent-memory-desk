@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'">
+  <meta name="theme-color" content="#142c3b">
+  <meta name="description" content="连接对话、管理项目，并为你的设备生成接入指南。">
+  <title>Memory Desk · 记忆管家</title>
+  <link rel="icon" type="image/svg+xml" href="/icon.svg">
+  <link rel="stylesheet" href="/style.css">
+  <script type="module" src="/app.js"></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">跳到主要内容</a>
+  <div class="app-shell">
+    <header class="app-header">
+      <a class="brand" href="#connections" aria-label="Memory Desk · 记忆管家，返回对话与成员">
+        <img src="/icon.svg" width="44" height="44" alt="">
+        <span class="brand-copy"><strong>Memory Desk</strong><span>记忆管家</span></span>
+      </a>
+      <div class="header-tools">
+        <span class="connector-indicator" id="connector-indicator"><span class="status-dot" aria-hidden="true"></span><span id="connector-label">正在读取状态</span></span>
+        <button type="button" class="icon-button" id="refresh-button" aria-label="刷新状态" title="刷新状态">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 7v5h-5M4 17v-5h5M6.1 7a7 7 0 0 1 11.6-1L20 9M4 15l2.3 3A7 7 0 0 0 17.9 17"/></svg>
+        </button>
+        <button type="button" class="icon-button" id="theme-button" aria-label="切换颜色主题" title="切换颜色主题">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.2 14.2A8.5 8.5 0 0 1 9.8 3.8 8.5 8.5 0 1 0 20.2 14.2Z"/></svg>
+        </button>
+      </div>
+    </header>
+
+    <nav class="main-nav" role="tablist" aria-label="主要功能">
+      <button type="button" id="tab-connections" role="tab" aria-selected="true" aria-controls="panel-connections" tabindex="0" data-tab="connections">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 10h8M8 14h5M5 4h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H9l-6 3V6a2 2 0 0 1 2-2Z"/></svg><span>对话与成员</span>
+      </button>
+      <button type="button" id="tab-library" role="tab" aria-selected="false" aria-controls="panel-library" tabindex="-1" data-tab="library">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 9 5-9 5-9-5 9-5ZM3 12l9 5 9-5M3 16l9 5 9-5"/></svg><span>项目</span>
+      </button>
+      <button type="button" id="tab-devices" role="tab" aria-selected="false" aria-controls="panel-devices" tabindex="-1" data-tab="devices">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 21h8M12 16v5m-4-12 3 2-3 2m6 0h2"/></svg><span>接入设备</span>
+      </button>
+      <button type="button" id="tab-settings" role="tab" aria-selected="false" aria-controls="panel-settings" tabindex="-1" data-tab="settings">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 17h16"/><circle cx="9" cy="7" r="3"/><circle cx="15" cy="17" r="3"/></svg><span>设置</span>
+      </button>
+    </nav>
+
+    <main id="main" tabindex="-1">
+      <div class="notice notice-error" id="app-error" role="alert" hidden></div>
+      <div class="notice notice-onboarding" id="onboarding" hidden>
+        <div><strong>先完成一次服务配置</strong><p>填写服务地址和用户密钥，再读取你的团队与项目。</p></div>
+        <button type="button" class="button button-primary" data-open-tab="settings">前往设置</button>
+      </div>
+
+      <section class="tab-panel" id="panel-connections" role="tabpanel" aria-labelledby="tab-connections">
+        <div class="page-heading">
+          <div><p class="eyebrow">CONVERSATIONS</p><h1>让对话接上记忆</h1><p class="page-description">为对话选择项目，一键连接。团队成员自动跟随，项目之间独立保存；已有历史保留。</p></div>
+          <button type="button" class="button button-secondary" data-check>检查服务</button>
+        </div>
+        <div class="summary-grid" aria-label="连接概况">
+          <div class="summary-card"><span>在线对话与成员</span><strong id="summary-sessions">—</strong><small>由本机连接器报告</small></div>
+          <div class="summary-card"><span>已启用的连接</span><strong id="summary-bindings">—</strong><small>同步进度见下方报告</small></div>
+          <div class="summary-card"><span>最近连接器心跳</span><strong class="summary-time" id="summary-heartbeat">—</strong><small id="connector-detail">等待服务端状态</small></div>
+        </div>
+        <div class="section-heading"><h2>对话会话</h2><span class="muted small" id="sessions-updated">正在读取…</span></div>
+        <div class="notice notice-subtle" id="sessions-stale" hidden>状态尚未刷新。以下是最近一次收到的报告，暂时无法确认当前连接状态。</div>
+        <div class="session-list" id="sessions-list" aria-live="polite"><div class="empty-state"><span class="loading-mark" aria-hidden="true"></span><h3>正在读取会话</h3><p>连接组件报告的对话和团队成员会显示在这里。</p></div></div>
+        <p class="notice notice-subtle">DSH 智能体团队中的 Lead 与队友共享所选项目，成员分别同步。当前 DeepSeek 原代理仍使用其账户默认空间；按项目保存请使用原生 GPT／Claude／Gemini 对话。</p><p class="footnote">断开只会撤销此会话的连接；远程记忆和旧连接的历史记录会保留。服务可用性检查不会被视为同步完成。</p>
+      </section>
+
+      <section class="tab-panel" id="panel-library" role="tabpanel" aria-labelledby="tab-library" hidden>
+        <div class="page-heading">
+          <div><p class="eyebrow">MEMORY LIBRARY</p><h1>你的项目记忆</h1><p class="page-description">一个项目，一份共享记忆。智能体和团队成员可自由加入，同项目互通，不同项目分开。</p></div>
+          <button type="button" class="button button-primary" id="toggle-create" aria-expanded="false" aria-controls="create-memory-card">新建项目</button>
+        </div>
+        <form class="card form-card" id="create-memory-card" hidden>
+          <div class="section-heading"><h2>新建项目</h2><span class="muted small">创建后默认为私有</span></div>
+          <div class="form-grid">
+            <label class="field"><span>高级：存储分组</span><select id="create-team" required><option value="">先读取团队</option></select></label>
+            <label class="field"><span>项目名称</span><input id="create-name" required maxlength="120" placeholder="例如：产品研发" autocomplete="off"></label>
+            <label class="field full-width"><span>说明 <span class="optional">可选</span></span><textarea id="create-description" rows="2" maxlength="1000" placeholder="这份记忆将用于哪些工作？"></textarea></label>
+          </div>
+          <div class="form-actions"><span class="form-message" id="create-message" role="status"></span><button type="button" class="button button-quiet" id="cancel-create">取消</button><button type="submit" class="button button-primary" id="create-button">创建项目</button></div>
+        </form>
+        <div class="notice notice-error" id="catalog-error" role="alert" hidden></div>
+        <div class="section-heading"><h2>我的项目 <span class="count" id="memory-count">—</span></h2><button type="button" class="button button-quiet" id="catalog-refresh">刷新列表</button></div>
+        <div class="memory-grid" id="memory-list"><div class="empty-state"><h3>正在读取项目</h3><p>完成服务配置后，你拥有的项目会显示在这里。</p></div></div>
+        <form class="card search-card" id="search-form">
+          <div class="section-heading"><h2>搜索记忆</h2><span class="muted small">只搜索所选项目</span></div>
+          <label class="field"><span>项目</span><select id="search-memory" required><option value="">请选择项目</option></select></label>
+          <div class="field"><label for="search-query">搜索内容</label><div class="search-input-row"><input type="search" id="search-query" required maxlength="256" placeholder="输入你想找回的线索…" autocomplete="off"><button type="submit" class="button button-primary" id="search-button">搜索</button></div></div>
+          <p class="form-message" id="search-message" role="status">选好项目后，输入关键词开始搜索。</p>
+          <div class="search-results" id="search-results" aria-live="polite"></div>
+        </form>
+      </section>
+
+      <section class="tab-panel" id="panel-devices" role="tabpanel" aria-labelledby="tab-devices" hidden>
+        <div class="page-heading"><div><p class="eyebrow">CLIENT SETUP</p><h1>把记忆带到工作设备</h1><p class="page-description">为不同客户端生成配置与步骤。远程设备可通过 SSH 隧道访问本机服务。</p></div></div>
+        <div class="device-layout">
+          <form class="card form-card" id="guide-form">
+            <h2>生成接入指南</h2>
+            <label class="field"><span>客户端</span><select id="guide-client"><option value="dsh">DeepSeek Harness · DSH</option><option value="claude-code">Claude Code</option><option value="codex">Codex</option><option value="openclaw">OpenClaw</option><option value="custom">自定义客户端</option></select></label>
+            <label class="field"><span>目标项目 <span class="optional">可选</span></span><select id="guide-memory"><option value="">暂不指定项目</option></select></label>
+            <label class="field"><span>服务所在主机 <span class="optional">远程接入时填写</span></span><input id="guide-host" placeholder="例如：memory-host.example.com" autocomplete="off" maxlength="253" spellcheck="false"></label>
+            <label class="field"><span>SSH 用户 <span class="optional">远程接入时填写</span></span><input id="guide-user" placeholder="例如：alice" autocomplete="off" maxlength="64" spellcheck="false"></label>
+            <p class="helper">配置只包含密钥占位符。实际密钥请在目标设备安全填写；还需按指南完成上游模型配置。</p>
+            <button type="submit" class="button button-primary full-button" id="guide-button">生成指南</button>
+            <p class="form-message" id="guide-message" role="status"></p>
+          </form>
+          <div class="card guide-output" id="guide-output">
+            <div class="empty-state"><svg class="empty-icon" viewBox="0 0 48 48" aria-hidden="true"><rect x="7" y="9" width="34" height="25" rx="4"/><path d="M17 41h14M24 34v7m-8-23 6 4-6 4m12 0h5"/></svg><h2>从一份清晰的指南开始</h2><p>选择客户端和目标项目，生成可复制、可下载的接入配置。</p><span class="badge badge-neutral">生成指南不会自动连接设备</span></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="tab-panel" id="panel-settings" role="tabpanel" aria-labelledby="tab-settings" hidden>
+        <div class="page-heading"><div><p class="eyebrow">PREFERENCES</p><h1>连接好你的服务</h1><p class="page-description">Memory Desk 在本机运行，使用服务端保存的凭据访问记忆服务。</p></div></div>
+        <form class="card form-card settings-card" id="settings-form" autocomplete="off">
+          <div class="section-heading"><h2>服务配置</h2><span class="badge badge-neutral" id="credential-status">正在读取</span></div>
+          <div class="form-grid">
+            <label class="field full-width"><span>Core 服务地址</span><input id="settings-core" type="url" required placeholder="http://127.0.0.1:端口" spellcheck="false"></label>
+            <label class="field"><span>Proxy 服务地址</span><input id="settings-proxy" type="url" required placeholder="http://127.0.0.1:端口" spellcheck="false"></label>
+            <label class="field"><span>管理面板地址</span><input id="settings-panel" type="url" required placeholder="http://127.0.0.1:端口" spellcheck="false"></label>
+            <label class="field"><span>用户密钥</span><input id="settings-key" type="password" autocomplete="new-password" spellcheck="false" placeholder="留空保留已有密钥"><small>密钥仅发送给本机服务端，不回显，不存入浏览器存储。</small></label>
+            <label class="field"><span>默认团队 ID <span class="optional">可选</span></span><input id="settings-team" list="settings-teams" placeholder="选择或填写团队 ID" autocomplete="off" spellcheck="false"><datalist id="settings-teams"></datalist><small>用于新建项目时预选团队。</small></label>
+          </div>
+          <label class="field"><span><input id="settings-agent-selection" type="checkbox" checked> 允许智能体在新对话中自行选择项目</span><small>项目不明确时应询问你，不自动读取其他项目内容。</small></label><label class="field"><span><input id="settings-auto-members" type="checkbox" checked> 团队成员自动加入主对话的项目</span><small>每位成员独立记录同步进度，记忆在同一项目内共享。</small></label><p class="helper">地址支持本机 HTTP 或 HTTPS。远程服务请使用 HTTPS 或本地隧道；保存配置不会开放网络端口。</p>
+          <div class="form-actions"><span class="form-message" id="settings-message" role="status"></span><button type="submit" class="button button-primary" id="settings-save">保存设置</button></div>
+        </form>
+        <div class="card diagnostics-card">
+          <div class="section-heading"><div><h2>服务检查</h2><p class="helper">检查认证、Core、目录和连接器；同步与召回以各自报告为准。</p></div><button type="button" class="button button-secondary" data-check>检查服务</button></div>
+          <p class="muted small" id="check-time">尚未执行检查。</p>
+          <div id="check-results" aria-live="polite"></div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="app-footer"><a href="http://127.0.0.1:8125/" id="official-panel" target="_blank" rel="noopener noreferrer">官方详细管理</a><span>Memory Desk <span id="app-version"></span><span class="footer-separator">·</span>本机记忆工作台</span><span>连接有据，记忆有源。</span></footer>
+  </div>
+  <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+  <noscript><p class="noscript">请启用 JavaScript 以使用 Memory Desk。页面从同源本机 API 读取数据。</p></noscript>
+</body>
+</html>

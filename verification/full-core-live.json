@@ -1,0 +1,1320 @@
+{
+  "startedAt": "2026-11-13T11:29:12.760Z",
+  "runId": "fullcore-1794569352761",
+  "stages": {
+    "raw": {
+      "accepted": 2,
+      "ids": [
+        "msg-f8147866ddc8400eb0b8a903293dad6a",
+        "msg-7d0cd33592244ff29556726416b25529"
+      ]
+    },
+    "skillIngest": {
+      "status": "archived",
+      "archived": {
+        "task_id": "skill-extract-task-b33d3774",
+        "archived_at_ms": 1794569352871,
+        "archive_key": "skill_buffer/usr-og77rn8p3s/team-og77zq07cr/agt-p4uy4pyyls/fullcore-1794569352761/data-1794569352871.jsonl",
+        "reason": "tool_calls"
+      }
+    },
+    "atomicRecall": {
+      "count": 1,
+      "ids": [
+        "m_1794569362463_06efe1f7"
+      ]
+    },
+    "skillReadback": {
+      "id": "skl-xZqZP18d5TZz",
+      "name": "nodejs-atomic-json-state",
+      "version": 2,
+      "contentChars": 1158,
+      "contentSHA256": "e78fed638a4bbac04e128ff78e84f7882196ff832a0283f7c09665426da82e78",
+      "resourceCount": 0
+    },
+    "skillResourceRoundtrip": {
+      "id": "skl-xZqZP18d5TZz",
+      "previousVersion": 1,
+      "version": 2,
+      "path": "references/memory-desk-verification.txt",
+      "matched": true,
+      "versionCount": 2
+    }
+  },
+  "samples": [
+    {
+      "at": "2026-11-13T11:29:12.904Z",
+      "atomic": 0,
+      "scenes": 0,
+      "profile": false,
+      "skills": 0,
+      "pipeline": {
+        "l1": {
+          "queued": 0,
+          "running": 1
+        },
+        "l2": {
+          "queued": 0,
+          "running": 1
+        },
+        "l3": {
+          "queued": 0,
+          "running": 0
+        }
+      }
+    },
+    {
+      "at": "2026-11-13T11:29:22.940Z",
+      "atomic": 1,
+      "scenes": 0,
+      "profile": false,
+      "skills": 0,
+      "pipeline": {
+        "l1": {
+          "queued": 0,
+          "running": 0
+        },
+        "l2": {
+          "queued": 0,
+          "running": 1
+        },
+        "l3": {
+          "queued": 0,
+          "running": 0
+        }
+      }
+    },
+    {
+      "at": "2026-11-13T11:29:32.992Z",
+      "atomic": 1,
+      "scenes": 0,
+      "profile": false,
+      "skills": null,
+      "pipeline": {
+        "l1": {
+          "queued": 0,
+          "running": 0
+        },
+        "l2": {
+          "queued": 0,
+          "running": 1
+        },
+        "l3": {
+          "queued": 0,
+          "running": 0
+        }
+      }
+    },
+    {
+      "at": "2026-11-13T11:29:43.040Z",
+      "atomic": 1,
+      "scenes": 0,
+      "profile": false,
+      "skills": null,
+      "pipeline": {
+        "l1": {
+          "queued": 0,
+          "running": 0
+        },
+        "l2": {
+          "queued": 0,
+          "running": 1
+        },
+        "l3": {
+          "queued": 0,
+          "running": 0
+        }
+      }
+    },
+    {
+      "at": "2026-11-13T11:29:53.074Z",
+      "atomic": 1,
+      "scenes": 0,
+      "profile": false,
+      "skills": null,
+      "pipeline": {
+        "l1": {
+          "queued": 0,
+          "running": 0
+        },
+        "l2": {
+          "queued": 0,
+          "running": 1
+        },
+        "l3": {
+          "queued": 0,
+          "running": 0
+        }
+      }
+    },
+    {
+      "at": "2026-11-13T11:30:03.117Z",
+      "atomic": 1,
+      "scenes": 0,
+      "profile": false,
+      "skills": null,
+      "pipeline": {
+        "l1": {
+          "queued": 0,
+          "running": 0
+        },
+        "l2": {
+          "queued": 0,
+          "running": 0
+        },
+        "l3": {
+          "queued": 0,
+          "running": 0
+        }
+      }
+    },
+    {
+      "at": "2026-11-13T11:30:13.156Z",
+      "atomic": 1,
+      "scenes": 0,
+      "profile": false,
+      "skills": null,
+      "pipeline": {
+        "l1": {
+          "queued": 0,
+          "running": 0
+        },
+        "l2": {
+          "queued": 0,
+          "running": 0
+        },
+        "l3": {
+          "queued": 0,
+          "running": 0
+        }
+      }
+    },
+    {
+      "at": "2026-11-13T11:30:23.215Z",
+      "atomic": 1,
+      "scenes": 0,
+      "profile": false,
+      "skills": null,
+      "pipeline": {
+        "l1": {
+          "queued": 0,
+          "running": 0
+        },
+        "l2": {
+          "queued": 0,
+          "running": 0
+        },
+        "l3": {
+          "queued": 0,
+          "running": 0
+        }
+      }
+    },
+    {
+      "at": "2026-11-13T11:30:33.266Z",
+      "atomic": 1,
+      "scenes": 0,
+      "profile": false,
+      "skills": null,
+      "pipeline": {
+        "l1": {
+          "queued": 0,
+          "running": 0
+        },
+        "l2": {
+          "queued": 0,
+          "running": 0
+        },
+        "l3": {
+          "queued": 0,
+          "running": 0
+        }
+      }
+    },
+    {
+      "at": "2026-11-13T11:30:43.318Z",
+      "atomic": 1,
+      "scenes": 0,
+      "profile": false,
+      "skills": null,
+      "pipeline": {
+        "l1": {
+          "queued": 0,
+          "running": 0
+        },
+        "l2": {
+          "queued": 0,
+          "running": 0
+        },
+        "l3": {
+          "queued": 0,
+          "running": 0
+        }
+      }
+    },
+    {
+      "at": "2026-11-13T11:30:53.369Z",
+      "atomic": 1,
+      "scenes": 0,
+      "profile": false,
+      "skills": null,
+      "pipeline": {
+        "l1": {
+          "queued": 0,
+          "running": 0
+        },
+        "l2": {
+          "queued": 0,
+          "running": 1
+        },
+        "l3": {
+          "queued": 0,
+          "running": 0
+        }
+      }
+    },
+    {
+      "at": "2026-11-13T11:31:03.413Z",
+      "atomic": 1,
+      "scenes": 0,
+      "profile": false,
+      "skills": null,
+      "pipeline": {
+        "l1": {
+          "queued": 0,
+          "running": 1
+        },
+        "l2": {
+          "queued": 0,
+          "running": 1
+        },
+        "l3": {
+          "queued": 0,
+          "running": 0
+        }
+      }
+    },
+    {
+      "at": "2026-11-13T11:31:13.464Z",
+      "atomic": 1,
+      "scenes": 1,
+      "profile": false,
+      "skills": null,
+      "pipeline": {
+        "l1": {
+          "queued": 0,
+          "running": 1
+        },
+        "l2": {
+          "queued": 0,
+          "running": 0
+        },
+        "l3": {
+          "queued": 0,
+          "running": 1
+        }
+      }
+    },
+    {
+      "at": "2026-11-13T11:31:23.520Z",
+      "atomic": 1,
+      "scenes": 1,
+      "profile": false,
+      "skills": null,
+      "pipeline": {
+        "l1": {
+          "queued": 0,
+          "running": 1
+        },
+        "l2": {
+          "queued": 0,
+          "running": 0
+        },
+        "l3": {
+          "queued": 0,
+          "running": 1
+        }
+      }
+    },
+    {
+      "at": "2026-11-13T11:31:33.565Z",
+      "atomic": 1,
+      "scenes": 1,
+      "profile": true,
+      "skills": null,
+      "pipeline": {
+        "l1": {
+          "queued": 0,
+          "running": 1
+        },
+        "l2": {
+          "queued": 0,
+          "running": 0
+        },
+        "l3": {
+          "queued": 0,
+          "running": 0
+        }
+      }
+    },
+    {
+      "at": "2026-11-13T11:31:43.609Z",
+      "atomic": 1,
+      "scenes": 1,
+      "profile": true,
+      "skills": null,
+      "pipeline": {
+        "l1": {
+          "queued": 0,
+          "running": 1
+        },
+        "l2": {
+          "queued": 0,
+          "running": 0
+        },
+        "l3": {
+          "queued": 0,
+          "running": 0
+        }
+      }
+    },
+    {
+      "at": "2026-11-13T11:31:53.653Z",
+      "atomic": 1,
+      "scenes": 1,
+      "profile": true,
+      "skills": null,
+      "pipeline": {
+        "l1": {
+          "queued": 0,
+          "running": 0
+        },
+        "l2": {
+          "queued": 0,
+          "running": 0
+        },
+        "l3": {
+          "queued": 0,
+          "running": 0
+        }
+      }
+    },
+    {
+      "at": "2026-11-13T11:32:03.690Z",
+      "atomic": 1,
+      "scenes": 1,
+      "profile": true,
+      "skills": null,
+      "pipeline": {
+        "l1": {
+          "queued": 0,
+          "running": 0
+        },
+        "l2": {
+          "queued": 0,
+          "running": 0
+        },
+        "l3": {
+          "queued": 0,
+          "running": 0
+        }
+      }
+    },
+    {
+      "at": "2026-11-13T11:32:13.735Z",
+      "atomic": 1,
+      "scenes": 1,
+      "profile": true,
+      "skills": null,
+      "pipeline": {
+        "l1": {
+          "queued": 0,
+          "running": 0
+        },
+        "l2": {
+          "queued": 0,
+          "running": 0
+        },
+        "l3": {
+          "queued": 0,
+          "running": 0
+        }
+      }
+    },
+    {
+      "at": "2026-11-13T11:32:23.778Z",
+      "atomic": 1,
+      "scenes": 1,
+      "profile": true,
+      "skills": null,
+      "pipeline": {
+        "l1": {
+          "queued": 0,
+          "running": 0
+        },
+        "l2": {
+          "queued": 0,
+          "running": 0
+        },
+        "l3": {
+          "queued": 0,
+          "running": 0
+        }
+      }
+    },
+    {
+      "at": "2026-11-13T11:32:33.820Z",
+      "atomic": 1,
+      "scenes": 1,
+      "profile": true,
+      "skills": null,
+      "pipeline": {
+        "l1": {
+          "queued": 0,
+          "running": 0
+        },
+        "l2": {
+          "queued": 0,
+          "running": 0
+        },
+        "l3": {
+          "queued": 0,
+          "running": 0
+        }
+      }
+    },
+    {
+      "at": "2026-11-13T11:32:43.867Z",
+      "atomic": 1,
+      "scenes": 1,
+      "profile": true,
+      "skills": null,
+      "pipeline": {
+        "l1": {
+          "queued": 0,
+          "running": 0
+        },
+        "l2": {
+          "queued": 0,
+          "running": 0
+        },
+        "l3": {
+          "queued": 0,
+          "running": 0
+        }
+      }
+    },
+    {
+      "at": "2026-11-13T11:32:53.914Z",
+      "atomic": 1,
+      "scenes": 1,
+      "profile": true,
+      "skills": null,
+      "pipeline": {
+        "l1": {
+          "queued": 0,
+          "running": 0
+        },
+        "l2": {
+          "queued": 0,
+          "running": 0
+        },
+        "l3": {
+          "queued": 0,
+          "running": 0
+        }
+      }
+    },
+    {
+      "at": "2026-11-13T11:33:03.947Z",
+      "atomic": 1,
+      "scenes": 1,
+      "profile": true,
+      "skills": null,
+      "pipeline": {
+        "l1": {
+          "queued": 0,
+          "running": 0
+        },
+        "l2": {
+          "queued": 0,
+          "running": 0
+        },
+        "l3": {
+          "queued": 0,
+          "running": 0
+        }
+      }
+    },
+    {
+      "at": "2026-11-13T11:33:13.995Z",
+      "atomic": 1,
+      "scenes": 1,
+      "profile": true,
+      "skills": null,
+      "pipeline": {
+        "l1": {
+          "queued": 0,
+          "running": 0
+        },
+        "l2": {
+          "queued": 0,
+          "running": 0
+        },
+        "l3": {
+          "queued": 0,
+          "running": 0
+        }
+      }
+    },
+    {
+      "at": "2026-11-13T11:33:24.040Z",
+      "atomic": 1,
+      "scenes": 1,
+      "profile": true,
+      "skills": null,
+      "pipeline": {
+        "l1": {
+          "queued": 0,
+          "running": 0
+        },
+        "l2": {
+          "queued": 0,
+          "running": 0
+        },
+        "l3": {
+          "queued": 0,
+          "running": 0
+        }
+      }
+    },
+    {
+      "at": "2026-11-13T11:33:34.082Z",
+      "atomic": 1,
+      "scenes": 1,
+      "profile": true,
+      "skills": null,
+      "pipeline": {
+        "l1": {
+          "queued": 0,
+          "running": 0
+        },
+        "l2": {
+          "queued": 0,
+          "running": 0
+        },
+        "l3": {
+          "queued": 0,
+          "running": 0
+        }
+      }
+    },
+    {
+      "at": "2026-11-13T11:33:44.121Z",
+      "atomic": 1,
+      "scenes": 1,
+      "profile": true,
+      "skills": null,
+      "pipeline": {
+        "l1": {
+          "queued": 0,
+          "running": 0
+        },
+        "l2": {
+          "queued": 0,
+          "running": 0
+        },
+        "l3": {
+          "queued": 0,
+          "running": 0
+        }
+      }
+    },
+    {
+      "at": "2026-11-13T11:33:54.158Z",
+      "atomic": 1,
+      "scenes": 1,
+      "profile": true,
+      "skills": null,
+      "pipeline": {
+        "l1": {
+          "queued": 0,
+          "running": 0
+        },
+        "l2": {
+          "queued": 0,
+          "running": 0
+        },
+        "l3": {
+          "queued": 0,
+          "running": 0
+        }
+      }
+    },
+    {
+      "at": "2026-11-13T11:34:04.206Z",
+      "atomic": 1,
+      "scenes": 1,
+      "profile": true,
+      "skills": null,
+      "pipeline": {
+        "l1": {
+          "queued": 0,
+          "running": 0
+        },
+        "l2": {
+          "queued": 0,
+          "running": 0
+        },
+        "l3": {
+          "queued": 0,
+          "running": 0
+        }
+      }
+    },
+    {
+      "at": "2026-11-13T11:34:14.239Z",
+      "atomic": 1,
+      "scenes": 1,
+      "profile": true,
+      "skills": null,
+      "pipeline": {
+        "l1": {
+          "queued": 0,
+          "running": 0
+        },
+        "l2": {
+          "queued": 0,
+          "running": 0
+        },
+        "l3": {
+          "queued": 0,
+          "running": 0
+        }
+      }
+    },
+    {
+      "at": "2026-11-13T11:34:24.285Z",
+      "atomic": 1,
+      "scenes": 1,
+      "profile": true,
+      "skills": null,
+      "pipeline": {
+        "l1": {
+          "queued": 0,
+          "running": 0
+        },
+        "l2": {
+          "queued": 0,
+          "running": 0
+        },
+        "l3": {
+          "queued": 0,
+          "running": 0
+        }
+      }
+    },
+    {
+      "at": "2026-11-13T11:34:34.322Z",
+      "atomic": 1,
+      "scenes": 1,
+      "profile": true,
+      "skills": null,
+      "pipeline": {
+        "l1": {
+          "queued": 0,
+          "running": 0
+        },
+        "l2": {
+          "queued": 0,
+          "running": 0
+        },
+        "l3": {
+          "queued": 0,
+          "running": 0
+        }
+      }
+    },
+    {
+      "at": "2026-11-13T11:34:44.373Z",
+      "atomic": 1,
+      "scenes": 1,
+      "profile": true,
+      "skills": null,
+      "pipeline": {
+        "l1": {
+          "queued": 0,
+          "running": 0
+        },
+        "l2": {
+          "queued": 0,
+          "running": 0
+        },
+        "l3": {
+          "queued": 0,
+          "running": 0
+        }
+      }
+    },
+    {
+      "at": "2026-11-13T11:34:54.415Z",
+      "atomic": 1,
+      "scenes": 1,
+      "profile": true,
+      "skills": null,
+      "pipeline": {
+        "l1": {
+          "queued": 0,
+          "running": 0
+        },
+        "l2": {
+          "queued": 0,
+          "running": 0
+        },
+        "l3": {
+          "queued": 0,
+          "running": 0
+        }
+      }
+    },
+    {
+      "at": "2026-11-13T11:35:04.466Z",
+      "atomic": 1,
+      "scenes": 1,
+      "profile": true,
+      "skills": null,
+      "pipeline": {
+        "l1": {
+          "queued": 0,
+          "running": 0
+        },
+        "l2": {
+          "queued": 0,
+          "running": 0
+        },
+        "l3": {
+          "queued": 0,
+          "running": 0
+        }
+      }
+    },
+    {
+      "at": "2026-11-13T11:35:14.511Z",
+      "atomic": 1,
+      "scenes": 1,
+      "profile": true,
+      "skills": null,
+      "pipeline": {
+        "l1": {
+          "queued": 0,
+          "running": 0
+        },
+        "l2": {
+          "queued": 0,
+          "running": 0
+        },
+        "l3": {
+          "queued": 0,
+          "running": 0
+        }
+      }
+    },
+    {
+      "at": "2026-11-13T11:35:24.549Z",
+      "atomic": 1,
+      "scenes": 1,
+      "profile": true,
+      "skills": null,
+      "pipeline": {
+        "l1": {
+          "queued": 0,
+          "running": 0
+        },
+        "l2": {
+          "queued": 0,
+          "running": 0
+        },
+        "l3": {
+          "queued": 0,
+          "running": 0
+        }
+      }
+    },
+    {
+      "at": "2026-11-13T11:35:34.597Z",
+      "atomic": 1,
+      "scenes": 1,
+      "profile": true,
+      "skills": null,
+      "pipeline": {
+        "l1": {
+          "queued": 0,
+          "running": 0
+        },
+        "l2": {
+          "queued": 0,
+          "running": 0
+        },
+        "l3": {
+          "queued": 0,
+          "running": 0
+        }
+      }
+    },
+    {
+      "at": "2026-11-13T11:35:44.632Z",
+      "atomic": 1,
+      "scenes": 1,
+      "profile": true,
+      "skills": null,
+      "pipeline": {
+        "l1": {
+          "queued": 0,
+          "running": 0
+        },
+        "l2": {
+          "queued": 0,
+          "running": 0
+        },
+        "l3": {
+          "queued": 0,
+          "running": 0
+        }
+      }
+    },
+    {
+      "at": "2026-11-13T11:35:54.677Z",
+      "atomic": 1,
+      "scenes": 1,
+      "profile": true,
+      "skills": null,
+      "pipeline": {
+        "l1": {
+          "queued": 0,
+          "running": 0
+        },
+        "l2": {
+          "queued": 0,
+          "running": 0
+        },
+        "l3": {
+          "queued": 0,
+          "running": 0
+        }
+      }
+    },
+    {
+      "at": "2026-11-13T11:36:04.721Z",
+      "atomic": 1,
+      "scenes": 1,
+      "profile": true,
+      "skills": null,
+      "pipeline": {
+        "l1": {
+          "queued": 0,
+          "running": 0
+        },
+        "l2": {
+          "queued": 0,
+          "running": 0
+        },
+        "l3": {
+          "queued": 0,
+          "running": 0
+        }
+      }
+    },
+    {
+      "at": "2026-11-13T11:36:14.764Z",
+      "atomic": 1,
+      "scenes": 1,
+      "profile": true,
+      "skills": null,
+      "pipeline": {
+        "l1": {
+          "queued": 0,
+          "running": 0
+        },
+        "l2": {
+          "queued": 0,
+          "running": 0
+        },
+        "l3": {
+          "queued": 0,
+          "running": 0
+        }
+      }
+    },
+    {
+      "at": "2026-11-13T11:36:24.806Z",
+      "atomic": 1,
+      "scenes": 1,
+      "profile": true,
+      "skills": null,
+      "pipeline": {
+        "l1": {
+          "queued": 0,
+          "running": 0
+        },
+        "l2": {
+          "queued": 0,
+          "running": 0
+        },
+        "l3": {
+          "queued": 0,
+          "running": 0
+        }
+      }
+    },
+    {
+      "at": "2026-11-13T11:36:34.846Z",
+      "atomic": 1,
+      "scenes": 1,
+      "profile": true,
+      "skills": null,
+      "pipeline": {
+        "l1": {
+          "queued": 0,
+          "running": 0
+        },
+        "l2": {
+          "queued": 0,
+          "running": 0
+        },
+        "l3": {
+          "queued": 0,
+          "running": 0
+        }
+      }
+    },
+    {
+      "at": "2026-11-13T11:36:44.885Z",
+      "atomic": 1,
+      "scenes": 1,
+      "profile": true,
+      "skills": null,
+      "pipeline": {
+        "l1": {
+          "queued": 0,
+          "running": 0
+        },
+        "l2": {
+          "queued": 0,
+          "running": 0
+        },
+        "l3": {
+          "queued": 0,
+          "running": 0
+        }
+      }
+    }
+  ],
+  "project": {
+    "id": "agt-p4uy4pyyls",
+    "teamId": "team-og77zq07cr",
+    "userId": "usr-og77rn8p3s",
+    "name": "[验证] 腾讯完整链路 fullcore-1794569352761"
+  },
+  "diagnostics": [
+    {
+      "path": "/v3/meta/agent-fixed-asset/list-with-detail",
+      "http": 400,
+      "code": 400,
+      "message": "limit: Too big: expected number to be <=100"
+    },
+    {
+      "path": "/v3/meta/agent-fixed-asset/list-with-detail",
+      "http": 400,
+      "code": 400,
+      "message": "limit: Too big: expected number to be <=100"
+    },
+    {
+      "path": "/v3/meta/agent-fixed-asset/list-with-detail",
+      "http": 400,
+      "code": 400,
+      "message": "limit: Too big: expected number to be <=100"
+    },
+    {
+      "path": "/v3/meta/agent-fixed-asset/list-with-detail",
+      "http": 400,
+      "code": 400,
+      "message": "limit: Too big: expected number to be <=100"
+    },
+    {
+      "path": "/v3/meta/agent-fixed-asset/list-with-detail",
+      "http": 400,
+      "code": 400,
+      "message": "limit: Too big: expected number to be <=100"
+    },
+    {
+      "path": "/v3/meta/agent-fixed-asset/list-with-detail",
+      "http": 400,
+      "code": 400,
+      "message": "limit: Too big: expected number to be <=100"
+    },
+    {
+      "path": "/v3/meta/agent-fixed-asset/list-with-detail",
+      "http": 400,
+      "code": 400,
+      "message": "limit: Too big: expected number to be <=100"
+    },
+    {
+      "path": "/v3/meta/agent-fixed-asset/list-with-detail",
+      "http": 400,
+      "code": 400,
+      "message": "limit: Too big: expected number to be <=100"
+    },
+    {
+      "path": "/v3/meta/agent-fixed-asset/list-with-detail",
+      "http": 400,
+      "code": 400,
+      "message": "limit: Too big: expected number to be <=100"
+    },
+    {
+      "path": "/v3/meta/agent-fixed-asset/list-with-detail",
+      "http": 400,
+      "code": 400,
+      "message": "limit: Too big: expected number to be <=100"
+    },
+    {
+      "path": "/v3/meta/agent-fixed-asset/list-with-detail",
+      "http": 400,
+      "code": 400,
+      "message": "limit: Too big: expected number to be <=100"
+    },
+    {
+      "path": "/v3/meta/agent-fixed-asset/list-with-detail",
+      "http": 400,
+      "code": 400,
+      "message": "limit: Too big: expected number to be <=100"
+    },
+    {
+      "path": "/v3/meta/agent-fixed-asset/list-with-detail",
+      "http": 400,
+      "code": 400,
+      "message": "limit: Too big: expected number to be <=100"
+    },
+    {
+      "path": "/v3/meta/agent-fixed-asset/list-with-detail",
+      "http": 400,
+      "code": 400,
+      "message": "limit: Too big: expected number to be <=100"
+    },
+    {
+      "path": "/v3/meta/agent-fixed-asset/list-with-detail",
+      "http": 400,
+      "code": 400,
+      "message": "limit: Too big: expected number to be <=100"
+    },
+    {
+      "path": "/v3/meta/agent-fixed-asset/list-with-detail",
+      "http": 400,
+      "code": 400,
+      "message": "limit: Too big: expected number to be <=100"
+    },
+    {
+      "path": "/v3/meta/agent-fixed-asset/list-with-detail",
+      "http": 400,
+      "code": 400,
+      "message": "limit: Too big: expected number to be <=100"
+    },
+    {
+      "path": "/v3/meta/agent-fixed-asset/list-with-detail",
+      "http": 400,
+      "code": 400,
+      "message": "limit: Too big: expected number to be <=100"
+    },
+    {
+      "path": "/v3/meta/agent-fixed-asset/list-with-detail",
+      "http": 400,
+      "code": 400,
+      "message": "limit: Too big: expected number to be <=100"
+    },
+    {
+      "path": "/v3/meta/agent-fixed-asset/list-with-detail",
+      "http": 400,
+      "code": 400,
+      "message": "limit: Too big: expected number to be <=100"
+    },
+    {
+      "path": "/v3/meta/agent-fixed-asset/list-with-detail",
+      "http": 400,
+      "code": 400,
+      "message": "limit: Too big: expected number to be <=100"
+    },
+    {
+      "path": "/v3/meta/agent-fixed-asset/list-with-detail",
+      "http": 400,
+      "code": 400,
+      "message": "limit: Too big: expected number to be <=100"
+    },
+    {
+      "path": "/v3/meta/agent-fixed-asset/list-with-detail",
+      "http": 400,
+      "code": 400,
+      "message": "limit: Too big: expected number to be <=100"
+    },
+    {
+      "path": "/v3/meta/agent-fixed-asset/list-with-detail",
+      "http": 400,
+      "code": 400,
+      "message": "limit: Too big: expected number to be <=100"
+    },
+    {
+      "path": "/v3/meta/agent-fixed-asset/list-with-detail",
+      "http": 400,
+      "code": 400,
+      "message": "limit: Too big: expected number to be <=100"
+    },
+    {
+      "path": "/v3/meta/agent-fixed-asset/list-with-detail",
+      "http": 400,
+      "code": 400,
+      "message": "limit: Too big: expected number to be <=100"
+    },
+    {
+      "path": "/v3/meta/agent-fixed-asset/list-with-detail",
+      "http": 400,
+      "code": 400,
+      "message": "limit: Too big: expected number to be <=100"
+    },
+    {
+      "path": "/v3/meta/agent-fixed-asset/list-with-detail",
+      "http": 400,
+      "code": 400,
+      "message": "limit: Too big: expected number to be <=100"
+    },
+    {
+      "path": "/v3/meta/agent-fixed-asset/list-with-detail",
+      "http": 400,
+      "code": 400,
+      "message": "limit: Too big: expected number to be <=100"
+    },
+    {
+      "path": "/v3/meta/agent-fixed-asset/list-with-detail",
+      "http": 400,
+      "code": 400,
+      "message": "limit: Too big: expected number to be <=100"
+    },
+    {
+      "path": "/v3/meta/agent-fixed-asset/list-with-detail",
+      "http": 400,
+      "code": 400,
+      "message": "limit: Too big: expected number to be <=100"
+    },
+    {
+      "path": "/v3/meta/agent-fixed-asset/list-with-detail",
+      "http": 400,
+      "code": 400,
+      "message": "limit: Too big: expected number to be <=100"
+    },
+    {
+      "path": "/v3/meta/agent-fixed-asset/list-with-detail",
+      "http": 400,
+      "code": 400,
+      "message": "limit: Too big: expected number to be <=100"
+    },
+    {
+      "path": "/v3/meta/agent-fixed-asset/list-with-detail",
+      "http": 400,
+      "code": 400,
+      "message": "limit: Too big: expected number to be <=100"
+    },
+    {
+      "path": "/v3/meta/agent-fixed-asset/list-with-detail",
+      "http": 400,
+      "code": 400,
+      "message": "limit: Too big: expected number to be <=100"
+    },
+    {
+      "path": "/v3/meta/agent-fixed-asset/list-with-detail",
+      "http": 400,
+      "code": 400,
+      "message": "limit: Too big: expected number to be <=100"
+    },
+    {
+      "path": "/v3/meta/agent-fixed-asset/list-with-detail",
+      "http": 400,
+      "code": 400,
+      "message": "limit: Too big: expected number to be <=100"
+    },
+    {
+      "path": "/v3/meta/agent-fixed-asset/list-with-detail",
+      "http": 400,
+      "code": 400,
+      "message": "limit: Too big: expected number to be <=100"
+    },
+    {
+      "path": "/v3/meta/agent-fixed-asset/list-with-detail",
+      "http": 400,
+      "code": 400,
+      "message": "limit: Too big: expected number to be <=100"
+    },
+    {
+      "path": "/v3/meta/agent-fixed-asset/list-with-detail",
+      "http": 400,
+      "code": 400,
+      "message": "limit: Too big: expected number to be <=100"
+    },
+    {
+      "path": "/v3/meta/agent-fixed-asset/list-with-detail",
+      "http": 400,
+      "code": 400,
+      "message": "limit: Too big: expected number to be <=100"
+    },
+    {
+      "path": "/v3/meta/agent-fixed-asset/list-with-detail",
+      "http": 400,
+      "code": 400,
+      "message": "limit: Too big: expected number to be <=100"
+    },
+    {
+      "path": "/v3/meta/agent-fixed-asset/list-with-detail",
+      "http": 400,
+      "code": 400,
+      "message": "limit: Too big: expected number to be <=100"
+    },
+    {
+      "path": "/v3/meta/agent-fixed-asset/list-with-detail",
+      "http": 400,
+      "code": 400,
+      "message": "limit: Too big: expected number to be <=100"
+    }
+  ],
+  "products": {
+    "atomicIds": [
+      "m_1794569362463_06efe1f7"
+    ],
+    "scenePaths": [
+      "Node.js-跨平台状态文件原子写入.md"
+    ],
+    "coreVersion": 0,
+    "skillIds": []
+  },
+  "readback": {
+    "at": "2026-11-13T11:38:05.658Z",
+    "atomic": 1,
+    "scenes": 1,
+    "coreAvailable": true,
+    "coreVersion": 0,
+    "skills": 1,
+    "contextPartial": false,
+    "contextErrors": [],
+    "skillCandidates": [
+      {
+        "id": "skl-xZqZP18d5TZz",
+        "name": "nodejs-atomic-json-state",
+        "version": 1
+      }
+    ]
+  },
+  "complete": true,
+  "moduleFixes": [
+    {
+      "issue": "Official metadata pagination limit is 100; client requested 200",
+      "resolution": "Use 100 for metadata and owner-Skill preflight pages. Prior failed samples and diagnostics retained."
+    }
+  ],
+  "readbackErrors": [],
+  "finishedAt": "2026-11-13T11:38:05.769Z"
+}

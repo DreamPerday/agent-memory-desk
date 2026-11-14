@@ -1,0 +1,13 @@
+[
+  {
+    "insert": [
+      {
+        "id": "dsh-project-memory-full",
+        "name": "./full-host-v2.0.2.mjs",
+        "config": {
+          "settingsFile": "D:\\养猪\\软件编写调试\\memory-desk\\data\\connector.json"
+        }
+      }
+    ]
+  }
+]

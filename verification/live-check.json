@@ -1,0 +1,159 @@
+{
+  "checkedAt": "2026-11-13T10:22:57.764Z",
+  "node": "24.21.0",
+  "platform": "win32",
+  "url": "http://127.0.0.1:8436",
+  "version": "1.1.0",
+  "uiHttpStatus": 200,
+  "connector": {
+    "online": true,
+    "lastSeen": "2026-11-13T10:22:54.835Z"
+  },
+  "credentialConfigured": true,
+  "projects": [
+    {
+      "id": "agt-og77yp56g7",
+      "name": "养猪研发"
+    }
+  ],
+  "search": {
+    "ok": true,
+    "partial": false,
+    "count": 2,
+    "sources": [
+      "dsh-history-session-8067beb7-aeae-4f89-b498-a1dc15ebb766",
+      "dsh-history-session-8067beb7-aeae-4f89-b498-a1dc15ebb766"
+    ]
+  },
+  "checks": [
+    {
+      "name": "core",
+      "state": "pass",
+      "detail": "健康端点可达；此项仅证明服务响应。"
+    },
+    {
+      "name": "proxy",
+      "state": "pass",
+      "detail": "健康端点可达；此项仅证明服务响应。"
+    },
+    {
+      "name": "auth",
+      "state": "pass",
+      "detail": "业务用户凭据已通过 Core 验证。"
+    },
+    {
+      "name": "catalog",
+      "state": "pass",
+      "detail": "当前用户的团队和自有记忆库可读取。"
+    },
+    {
+      "name": "connector",
+      "state": "pass",
+      "detail": "30 秒内收到 DSH 连接组件心跳。"
+    },
+    {
+      "name": "sync",
+      "state": "pass",
+      "detail": "连接组件账本累计确认 2 个片段；这是同步确认数。"
+    },
+    {
+      "name": "recall",
+      "state": "pass",
+      "detail": "连接组件报告已成功调用记忆检索。"
+    },
+    {
+      "name": "upstream",
+      "state": "warn",
+      "detail": "当前代理默认只配置 DeepSeek 上游；Claude、GPT/Codex 等须另行配置匹配的上游、协议和凭据。"
+    }
+  ],
+  "bindings": [
+    {
+      "id": "legacy-script-training",
+      "sessionId": "session-8067beb7-aeae-4f89-b498-a1dc15ebb766",
+      "projectId": "agt-og77yp56g7",
+      "enabled": true,
+      "legacy": true,
+      "status": {
+        "phase": "ready",
+        "confirmed": 0,
+        "pending": false,
+        "buckets": [],
+        "activationSeq": 33671,
+        "nextSeq": 34286,
+        "lastSync": "2026-11-13T10:16:39.091Z",
+        "error": null,
+        "provider": "deepseek-official",
+        "model": "deepseek-v4.1-flash",
+        "recallOk": false,
+        "toolRegistered": true,
+        "skippedTurns": 15
+      }
+    },
+    {
+      "id": "bind-2a56454b-7fdf-46c7-9a94-ee35e69721ae",
+      "sessionId": "session-40ec3ced-da22-4dba-be99-a1051f2650ee",
+      "projectId": "agt-og77yp56g7",
+      "enabled": true,
+      "legacy": false,
+      "status": {
+        "phase": "ready",
+        "confirmed": 0,
+        "pending": false,
+        "buckets": [],
+        "activationSeq": 8444,
+        "nextSeq": 9023,
+        "lastSync": "2026-11-13T10:16:39.371Z",
+        "error": null,
+        "provider": "openai",
+        "model": "gpt-6.1-sol",
+        "recallOk": true,
+        "toolRegistered": true,
+        "skippedTurns": 0
+      }
+    },
+    {
+      "id": "bind-e713dbd9-4b34-4bf5-82de-40a9b667b2bc",
+      "sessionId": "018ead50-ab8e-42ee-80f2-b49d558d24e1",
+      "projectId": "agt-og77yp56g7",
+      "parentBindingId": "bind-2a56454b-7fdf-46c7-9a94-ee35e69721ae",
+      "enabled": true,
+      "legacy": false,
+      "status": {
+        "phase": "ready",
+        "confirmed": 2,
+        "pending": false,
+        "buckets": [
+          "gpt-memory-v1-c5071225f6463300b57a72a41ee448d8f23f169ce04e2be049701b9ac1ad6a0a"
+        ],
+        "activationSeq": 788,
+        "nextSeq": 815,
+        "lastSync": "2026-11-13T10:21:14.368Z",
+        "error": null,
+        "provider": "openai",
+        "model": "gpt-6.1-sol",
+        "recallOk": true,
+        "toolRegistered": true,
+        "skippedTurns": 0
+      }
+    }
+  ],
+  "limitations": [
+    "deepseek-official remains on its old account-default proxy space; no project rerouting claim",
+    "No browser-control tool: no simulated visual or clipboard acceptance"
+  ],
+  "sha256": {
+    "server.mjs": "668e0d99f52782710cde1ba989e4dd2d9d7d48e75108188a04be13b62e9816aa",
+    "store.mjs": "aa3a3f72eeb2f993e52de051c3558e79fe66a5859f03a079ce28fba4c9a7d88d",
+    "backend.mjs": "55f72ef283233efe55838105538030c58788040697fc274346cdcd0907aaff01",
+    "lib/client.mjs": "b011f450fca5dfedecc9097f38643c4cdd9211e7f9a54ba56a1dc520dd7a2c11",
+    "connector/index.mjs": "a62457848cbefbc2adeb00587d1050e6cf36f393e655089d44143f13a7071e2a",
+    "connector/engine.mjs": "94251d4c888a4c8a6f7384ee52c67b46592a0120eac6b791df0ee1dbfdb3da40",
+    "connector/team-host-v1.3.0.mjs": "e867128b3f4d5b5074e166076e2e9fa08561d6b1e0273595a173c92082ad03b3",
+    "connector/package.json": "a41dfd2d5b4013c8f2e5b0562f2c27371eab8fbb40a55ec09f966116c4bfdc13",
+    "public/index.html": "1de171b12978d64b141abecfedcbffb07468c852958e2aa569107ca7561d9b08",
+    "public/app.js": "e96b81946eaa9bf0b5a8c7bcd0c24b06ff55f6c36b5132040c5749c73692060a",
+    "public/style.css": "1654720cfb434c6b73a885ff92e6561ae5999a7c61b36ee86e030271101350b6",
+    "README.md": "99fd7c3e9f7b1edb338ac86e93c1f47123d5073ce3719898e1cf9f1fb9e3157d"
+  }
+}

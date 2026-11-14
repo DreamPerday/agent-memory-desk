@@ -1,0 +1,8 @@
+import {DatabaseSync} from 'node:sqlite';
+import {readFile} from 'node:fs/promises';
+import {openStore} from '../store.mjs';
+import {fileURLToPath} from 'node:url';
+import {join} from 'node:path';
+const root=fileURLToPath(new URL('..',import.meta.url));const db=new DatabaseSync(join(root,'verification','auto-wiki-fixture-cc4c42ca-ad66-422f-ae3c-a8e9ac4846d6','auto-wiki.sqlite'),{readOnly:true});
+const rows=db.prepare('select payload from auto_wiki_state').all().map(x=>JSON.parse(x.payload));db.close();
+const real=await openStore(join(root,'data'));try{const s=real.getSettings(),key=(await readFile(s.userKeyFile,'utf8')).trim();const r=await fetch(s.panelURL+'/api/v1/knowledge/wiki/list',{method:'POST',headers:{'content-type':'application/json','x-tdai-service-id':'default','x-tdai-user-key':key},body:JSON.stringify({team_id:'team-og77zq07cr',limit:100,offset:0})});const data=await r.json();const found=(data.data?.items??[]).filter(i=>rows.some(x=>x.name===i.name));const details=[];for(const i of found){const a=await fetch(s.coreURL+'/v3/meta/asset/get',{method:'POST',headers:{'content-type':'application/json','x-tdai-service-id':'default','x-tdai-user-key':key},body:JSON.stringify({asset_id:i.wiki_id})});const d=await a.json();details.push({code:d.code,asset:d.data&&{asset_id:d.data.asset_id,team_id:d.data.team_id,owner_user_id:d.data.owner_user_id,asset_type:d.data.asset_type,visibility:d.data.visibility,status:d.data.status}});}console.log(JSON.stringify({local:rows.map(x=>({name:x.name,wikiId:x.wikiId,intent:x.intent?.operation})),remoteStatus:data.code,items:found.map(i=>({wiki_id:i.wiki_id,name:i.name,team_id:i.team_id,owner_user_id:i.owner_user_id,status:i.status})),details}));}finally{real.close();}

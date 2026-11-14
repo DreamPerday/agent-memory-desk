@@ -1,0 +1,17 @@
+# Tencent Project Memory and Skills for DSH
+
+Full official TencentDB Agent Memory integration. One project uses one Tencent Agent namespace and its official assets; real DSH teammates share it while keeping their own session identities and durable outboxes. No new Tencent Agent is created per teammate. Original model upstreams remain unchanged.
+
+Run `node prepare-connector.mjs` in the parent application on Windows/Linux, then install this folder using DSH Plugin Manager. Package `@local/dsh-project-memory-full@2.0.2`. No install scripts or client UI. Disable the legacy `dsh-project-memory-team-connect` row before enabling this connector; do not run both collectors.
+
+`memory_project` selects/inspects/disconnects the project. Scoped `tencent_memory` exposes official L0 conversations, L1 atomic memories, L2 scenes and L3 core profile. `tencent_skill` provides official Skill discovery/body/version/resource CRUD and requested extraction. `tencent_knowledge` searches/reads only bound Wiki/CodeGraph assets. `tencent_memory_search` keeps convenient combined conversation/atomic recall. Each unified tool has `describe` for argument shapes. Skill bodies are also registered through DSH's native scoped Skills provider; files are loaded from official resource manifests on demand, never assumed to exist locally or executed automatically.
+
+Committed future own turns are sent as plaintext to official conversation ingestion, and safe user/assistant/tool-call/tool-result history goes to official Skill incremental ingestion. The official scheduler, prompts, extractors, ranking, versions and storage remain authoritative. Inherited history, system/reasoning/attachments/compaction replacements and recalled memory/Skills are excluded. Credential-shaped text is heuristically redacted; this is not a complete secret detector.
+
+Memory and Skill deliveries have independent SQLite WAL/FULL outboxes. Persist pending before networking; serialize each session; keep source coordinates/content hashes/accepted IDs outside semantic prose. A live PID/token claim excludes other writers without holding SQLite write transactions across awaits. Unknown Memory writes are lookup-only; unknown Skill writes stop that path for review because the official API has no idempotency/query-buffer contract. No exactly-once claim. Preserve the data directory and ledgers.
+
+Normal scope teardown drains the final completed turn; explicit disconnect stops new operations, aborts requests and cascades real team members, retaining history. An already dispatched upstream write can have an uncertain result. Every call rechecks binding generation; fetched material remains reference, never new authorization.
+
+Existing official Proxy routes retain their existing project binding. The paired `proxyOwnedProviders` mapping prevents double collection per completed turn; native providers resume normal collection after model changes. The connector does not silently reroute an existing Proxy account/session. A mismatching project fails before the Proxy LLM call; use its original project or a native model for the selected project. Extraction keeps the already configured official extraction LLM.
+
+Pipeline status distinguishes raw accepted, official processing queued, and product readback. Online/HTTP200/archived are not proof of extraction success. Original official Memory Hub pages preserve asset management, prompts, permissions, Wiki/CodeGraph, Skill versions/files, and optional configured analytics; no cloud-only service is simulated as enabled.

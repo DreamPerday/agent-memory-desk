@@ -1,0 +1,57 @@
+/* Additive integration styles: retain the official Tea theme and all original pages. */
+._dsh-header-button,
+._dsh-dialog button,
+._dsh-dialog input,
+._dsh-dialog .tea-dropdown__header,
+._dsh-dialog .tea-select,
+._dsh-dialog summary,
+._dsh-local-login button {
+  min-height: 44px;
+  min-width: 44px;
+}
+._dsh-header-button { white-space: nowrap; }
+._dsh-dialog :is(button, input, summary, [tabindex]):focus-visible,
+._dsh-header-button:focus-visible,
+._dsh-local-login button:focus-visible {
+  outline: 2px solid var(--tea-color-text-brand-default, currentColor);
+  outline-offset: 3px;
+}
+._dsh-content { display: grid; gap: 16px; line-height: 1.6; color: var(--tea-color-text-primary); }
+._dsh-content p, ._dsh-content h3 { margin: 0; }
+._dsh-content h3 { font-size: 16px; font-weight: 600; }
+._dsh-toolbar, ._dsh-actions, ._dsh-session-heading { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+._dsh-toolbar > button { margin-left: auto; }
+._dsh-section { display: grid; gap: 12px; }
+._dsh-field { display: grid; gap: 8px; min-width: 0; }
+._dsh-field > span { font-weight: 500; }
+._dsh-create { display: flex; gap: 12px; align-items: end; }
+._dsh-create ._dsh-field { flex: 1; }
+._dsh-hint { color: var(--tea-color-text-secondary); font-size: 13px; overflow-wrap: anywhere; }
+._dsh-identifiers { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 8px 16px; margin: 0; font-size: 13px; }
+._dsh-identifiers dt { color: var(--tea-color-text-secondary); }
+._dsh-identifiers dd { margin: 0; overflow-wrap: anywhere; font-family: ui-monospace, monospace; }
+._dsh-uuid { font-family: ui-monospace, monospace; overflow-wrap: anywhere; }
+._dsh-sessions { display: grid; gap: 16px; }
+._dsh-session { display: grid; gap: 12px; padding: 16px; border: 1px solid var(--tea-color-border-primary-default); border-radius: 8px; background: var(--tea-color-bg-primary-default); min-width: 0; }
+._dsh-session-heading h3 { flex: 1; overflow-wrap: anywhere; }
+._dsh-pipelines { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+._dsh-pipelines > div { display: flex; align-items: start; flex-wrap: wrap; gap: 8px; font-size: 13px; }
+._dsh-pipelines p { flex-basis: 100%; overflow-wrap: anywhere; }
+._dsh-dialog details summary { cursor: pointer; padding: 10px 0; }
+._dsh-local-login { display: grid; gap: 8px; margin-top: 16px; width: 100%; }
+@media (prefers-reduced-motion: reduce) {
+  ._dsh-dialog, ._dsh-dialog * { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+}
+._dsh-local-login button { width: 100%; }
+@media (max-width: 760px) {
+  ._memory-global-header { height: auto; min-height: 48px; flex-wrap: wrap; gap: 8px; padding-block: 4px; }
+  ._memory-global-header-right { gap: 8px; flex-wrap: wrap; }
+  ._memory-global-header-left { max-width: 100%; }
+}
+@media (max-width: 540px) {
+  ._dsh-create { align-items: stretch; flex-direction: column; }
+  ._dsh-pipelines { grid-template-columns: 1fr; }
+  ._dsh-identifiers { grid-template-columns: 1fr; gap: 4px; }
+  ._dsh-dialog { max-width: calc(100vw - 24px); }
+  ._dsh-session { padding: 12px; }
+}

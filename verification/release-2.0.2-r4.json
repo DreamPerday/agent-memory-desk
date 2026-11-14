@@ -1,0 +1,17 @@
+{
+  "version": "2.0.2",
+  "archives": [
+    {
+      "name": "memory-desk-2.0.2-r4-windows-linux.zip",
+      "bytes": 2090247,
+      "sha256": "0fac4cb5dd7a6a1a6a61e39844b19c727b7137f4a671d3f265d1fb8e7cd565d9"
+    },
+    {
+      "name": "memory-desk-2.0.2-r4-linux.tar.gz",
+      "bytes": 1932832,
+      "sha256": "6220c3412f84053d21cf6cf5ba25f7c1af2b973dd01d5e6a821a5c0a6aaaed0d"
+    }
+  ],
+  "files": 288,
+  "containsLocalData": false
+}

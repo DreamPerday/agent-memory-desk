@@ -1,0 +1,18 @@
+{
+  "memberName": "memory-engine",
+  "sessionId": "018ead50-ab8e-42ee-80f2-b49d558d24e1",
+  "project": {
+    "agentId": "agt-og77yp56g7",
+    "teamId": "team-og77zq07cr",
+    "bindingId": "bind-e713dbd9-4b34-4bf5-82de-40a9b667b2bc",
+    "parentBindingId": "bind-2a56454b-7fdf-46c7-9a94-ee35e69721ae"
+  },
+  "skillName": "tencent-pig-literature-breakthrough-review-c6bd2bac",
+  "officialSkillId": "skl-KlIuACFWma4E",
+  "officialVersion": 2,
+  "method": "native skill tool",
+  "success": true,
+  "checkedAt": "2026-11-13T21:27:44.9695984+08:00",
+  "trainingExecuted": false,
+  "containsSkillBody": false
+}

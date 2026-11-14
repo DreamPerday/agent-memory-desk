@@ -1,0 +1,9 @@
+{
+  "name": "memory-desk-mcp",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Read-only MCP bridge to a locally deployed Tencent Agent Memory",
+  "bin": { "memory-desk-mcp": "./mcp-server.mjs" },
+  "engines": { "node": ">=24" }
+}
