@@ -20,3 +20,7 @@ verification/unpacked-*/
 dist/
 
 .debug-*.mjs
+
+# local probe output
+e.txt
+o.txt
