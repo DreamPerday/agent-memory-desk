@@ -1,4 +1,4 @@
-﻿# Agent Memory Desk 鈥?reuse on another computer
+# Agent Memory Desk 鈥?reuse on another computer
 
 Private copy of a locally deployed TencentDB Agent Memory (Memory Desk) with a read-only MCP bridge for ChatGPT/Codex, Claude Code and DSH CLI, plus optional EasyTier access from other computers.
 
@@ -45,6 +45,7 @@ Repository: https://github.com/DreamPerday/agent-memory-desk (private)
 | [remote-access/docs/easytier.md](remote-access/docs/easytier.md) | 异地接入实测拓扑：中继服务器、主机与客户端 TOML、三种客户端远程注册、自检三步 |
 | [remote-access/docs/import-history.md](remote-access/docs/import-history.md) | 把本地历史导入新 agent：为什么写场景会失败、`core_write` 实测步骤与限制 |
 | [remote-access/README.md](remote-access/README.md) | 异地接入总览；Windows 常驻与自愈（Docker 自启 + `MemoryDeskKeepAlive`） |
+| [remote-access/docs/tokens.md](remote-access/docs/tokens.md) | 三种 Bearer 令牌（bridge-token / mcp-token / 官方 user key）的来源、位置、获取与轮换 |
 | [docs/easytier.md](docs/easytier.md) | 早期中文组网方案（历史参考；实测版本以上表 easytier.md 为准） |
 | [FEATURES.md](FEATURES.md) | 功能清单与当前启用状态 |
 | [README-APP.md](README-APP.md) | 应用本身的运行与配置 |

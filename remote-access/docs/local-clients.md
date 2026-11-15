@@ -9,7 +9,7 @@ Status: implemented and verified against the live local Agent Memory. Clients ca
 - Tenant-shaped arguments (`agent_id`, `team_id`, `user_id`, `session_id`, URL, binding, operation) and
   write tools are rejected before any upstream call.
 - HTTP mode: `/health` and `/mcp` require a Bearer token (401 without), browser `Origin` is refused (403),
-  a valid token returns 200 with 14 read-only tools.
+  a valid token returns 200 with 14 read-only tools. The credential is `data/mcp-token`; see [tokens.md](tokens.md) for all three credential kinds, where each comes from, and how to rotate them.
 
 ## Windows: use an ASCII launcher path
 
