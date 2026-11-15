@@ -60,7 +60,23 @@ dsh.cmd --profile headless --dump-config | Select-String 'tencent-memory'
 
 ## Selecting a project
 
-`list_projects` returns one row per **project** (not per session) with:
+**A conversation, not a DSH project, owns the binding.** Several conversations opened in the same DSH
+project may bind different Tencent agents; each one keeps its own choice. Inside a conversation the
+`memory_project` tool is the entry point:
+
+| action | effect |
+|---|---|
+| `status` | show the project this conversation is currently bound to |
+| `list` | show every project you own, with `name` and an L3 `summary` excerpt |
+| `connect` | bind this conversation to an existing project (`projectId` from `list`) |
+| `create` | create a **new** Tencent agent (`name`, optional `teamId`) and bind this conversation to it in one step |
+| `disconnect` | drop this conversation's binding; remote memory is never deleted |
+
+`create` is a real write against the Tencent service: it creates an agent (and its
+`chat_memory-<team>-<agent>` store) owned by you, private by default, then binds the conversation.
+`teamId` may be omitted when you belong to exactly one team; with several teams it is required.
+
+The read-only MCP bridge (`list_projects`) returns one row per **project** with:
 
 | field | meaning |
 |---|---|
@@ -83,3 +99,10 @@ Exactly one enabled project is chosen automatically. With several connected proj
 `--project bind-<uuid>` in the launcher or the client args; otherwise every read returns
 `PROJECT_AMBIGUOUS`. A model cannot switch projects: tenant, agent, session and binding fields are
 rejected by design, and `list_projects` only reads.
+
+### After changing the connector
+
+`memory_project` lives in the DSH plugin (`full-connector/index.mjs`), so editing it requires a DSH
+restart before the new action appears. The Memory Desk app (`server.mjs`) must also be restarted for
+`/bridge/projects` changes; verify with `--dump-config` for profile edits and a direct
+`POST /bridge/projects` for server edits.

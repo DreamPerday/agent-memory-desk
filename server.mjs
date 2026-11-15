@@ -43,12 +43,26 @@ export async function startServer({dataDir=process.env.MEMORY_DESK_DATA_DIR??joi
       if(store.getSettings().agentSelection===false&&!['status','disconnect'].includes(input.action))throw fail('PROJECT_SELECTION_DISABLED');
      const current=store.getBindings().find(b=>b.enabled&&b.sessionId===session.id);
      if(input.action==='status')return send(200,{ok:true,result:{ok:true,binding:current??null}});
+     if(input.action==='create'){
+      if(typeof input.name!=='string'||!input.name.trim()||input.name.trim().length>120||
+         (input.teamId!==undefined&&(typeof input.teamId!=='string'||input.teamId.length>256)))throw fail('INVALID_INPUT');
+      const catalog=await backend.catalog();
+      let teamId=input.teamId;
+      if(teamId===undefined){ if(catalog.teams.length!==1)throw fail('TEAM_REQUIRED','存在多个 team，请在 create 时提供 teamId。'); teamId=catalog.teams[0].id; }
+      if(!catalog.teams.some(team=>team.id===teamId))throw fail('TEAM_NOT_FOUND');
+      const parent=session.parentSessionId&&store.getBindings().find(b=>b.enabled&&b.sessionId===session.parentSessionId);
+      if(parent&&parent.teamId!==teamId)throw fail('MEMBER_PROJECT_LOCKED','团队成员应跟随主对话的项目；请在主对话切换项目。');
+      const created=await backend.handle('/api/memories',{teamId,name:input.name.trim()});
+      // Bind the new project to this conversation immediately, so one call is enough.
+      const bound=await backend.handle('/api/bindings',{sessionId:session.id,agentId:created.memory.id,teamId});
+      return send(200,{ok:true,result:{ok:true,created:created.memory,binding:bound.binding??null}});
+     }
      if(input.action==='list'){
       const catalog=await backend.catalog();
       // Attach an L3 excerpt so the caller can tell projects apart before binding;
       // a summary failure only degrades that row, it never fails the list.
       const projects=await backend.projectSummaries(catalog.memories).catch(()=>catalog.memories);
-      return send(200,{ok:true,result:{ok:true,projects:projects.map(m=>({id:m.id,name:m.name,teamId:m.teamId,summary:m.summary??null,hasMemory:m.hasMemory??null,updatedAt:m.updatedAt??null})),current:current?.agentId??null}});
+      return send(200,{ok:true,result:{ok:true,teams:catalog.teams,projects:projects.map(m=>({id:m.id,name:m.name,teamId:m.teamId,summary:m.summary??null,hasMemory:m.hasMemory??null,updatedAt:m.updatedAt??null})),current:current?.agentId??null}});
      }
      if(input.action==='disconnect'){
       if(current)await store.mutateBinding('disconnect',{id:current.id,bindingGrant:true});return send(200,{ok:true,result:{ok:true,disconnected:true}});
