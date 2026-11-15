@@ -58,7 +58,14 @@ try {
   }
 } catch { $engineUp = $false }
 if (-not $engineUp) {
-  if (Test-Path $DockerApp) {
+  # Docker Desktop takes tens of seconds to bring the engine up. If the process is
+  # already running, wait instead of launching a second instance, which would fight
+  # the first one. A Desktop launched by Task Scheduler is independent of DSH, so
+  # closing DSH no longer stops the containers.
+  $desktop = Get-Process -Name 'Docker Desktop' -ErrorAction SilentlyContinue
+  if ($desktop) {
+    Write-Log ('docker engine not ready but Desktop is running (pid ' + (($desktop | Select-Object -First 1).Id) + '); waiting')
+  } elseif (Test-Path $DockerApp) {
     Write-Log 'docker engine down; starting Docker Desktop'
     Start-Process -FilePath $DockerApp | Out-Null
   } else {
