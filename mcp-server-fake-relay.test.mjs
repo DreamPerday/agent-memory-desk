@@ -318,14 +318,15 @@ describe('initialize', () => {
 
 // ================================================================= tools/list
 describe('tools/list', () => {
-  it('returns exactly the read-only allowlist', async () => {
+  it('returns exactly the read-only allowlist plus create_project', async () => {
     const app = await server(await fixtureDir({bindings: [binding()]}), {fetch: createFakeRelay()});
     try {
       const reply = await app.handleRaw(rpc('tools/list', undefined, 'list-1'));
       assert.equal(reply.id, 'list-1');
       const names = reply.result.tools.map(tool => tool.name).sort();
+      // create_project is the only write tool; everything else stays read-only.
       assert.deepEqual(names, [
-        'atomic_search', 'conversation_search', 'core_read', 'knowledge_list', 'list_projects',
+        'atomic_search', 'conversation_search', 'core_read', 'create_project', 'knowledge_list', 'list_projects',
         'memory_search', 'scenario_ls', 'scenario_read', 'skill_get', 'skill_list', 'skill_search',
         'wiki_pages_ls', 'wiki_read', 'wiki_search',
       ]);

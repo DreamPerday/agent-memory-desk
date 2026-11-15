@@ -80,7 +80,7 @@ function hostName(value) {
 }
 
 export function createBackend({ getSettings, saveSettings, getBindings = () => [], getSessions = () => [],
-  connectorStatus = () => ({ online: false, lastSeen: null }), mutateBinding, fetch: fetchFn = globalThis.fetch } = {}) {
+  connectorStatus = () => ({ online: false, lastSeen: null }), mutateBinding, createRemoteBinding = null, fetch: fetchFn = globalThis.fetch } = {}) {
   if (typeof getSettings !== 'function' || typeof saveSettings !== 'function' || typeof mutateBinding !== 'function' || typeof fetchFn !== 'function') throw fail('INVALID_INPUT');
   const authCache = new Map(), tenantCache = new Map();
 
@@ -372,6 +372,12 @@ export function createBackend({ getSettings, saveSettings, getBindings = () => [
         if (!validId(created.agent_id) || (created.owner_user_id !== undefined && created.owner_user_id !== data.user.id) ||
             (created.team_id !== undefined && created.team_id !== teamId)) throw fail('INVALID_RESPONSE');
         return { ok: true, memory: { id: created.agent_id, name: cleanText(created.name ?? input.name.trim(), [ctx.key]), teamId, ownerId: data.user.id } };
+      }
+      if (path === '/api/remote-bindings') {
+        const tenant = await assertMemory(ctx, input.agentId, input.teamId);
+        if (typeof createRemoteBinding !== 'function') throw fail('NOT_FOUND');
+        const binding = await createRemoteBinding({agentId: tenant.agent_id, teamId: tenant.team_id, userId: tenant.user_id, name: input.name});
+        return { ok: true, binding: bindingView(binding, ctx.key) };
       }
       if (path === '/api/bindings') {
         requireId(input.sessionId);

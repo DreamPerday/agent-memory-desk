@@ -77,6 +77,28 @@ export async function startServer({dataDir=process.env.MEMORY_DESK_DATA_DIR??joi
      }
      throw fail('INVALID_PROJECT_ACTION');
     }
+    // Creating a project from a remote client. It has no DSH session, so the session
+    // eligibility rules used by the connector cannot apply; the backend validates
+    // ownership, then creates an explicit remote binding so the new project is readable
+    // immediately from that device.
+    if(url.pathname==='/bridge/remote'){
+     if(input.action==='create'){
+      if(typeof input.name!=='string'||!input.name.trim()||input.name.trim().length>120||
+         (input.teamId!==undefined&&(typeof input.teamId!=='string'||input.teamId.length>256)))throw fail('INVALID_INPUT');
+      const catalog=await backend.catalog();
+      let teamId=input.teamId;
+      if(teamId===undefined){ if(catalog.teams.length!==1)throw fail('TEAM_REQUIRED','存在多个 team，请在 create 时提供 teamId。'); teamId=catalog.teams[0].id; }
+      if(!catalog.teams.some(team=>team.id===teamId))throw fail('TEAM_NOT_FOUND');
+      const created=await backend.handle('/api/memories',{teamId,name:input.name.trim()});
+      const bound=await backend.handle('/api/remote-bindings',{agentId:created.memory.id,teamId,name:input.name.trim()});
+      return send(200,{ok:true,result:{ok:true,created:created.memory,binding:bound.binding??null,path:'/mcp/'+created.memory.id}});
+     }
+     if(input.action==='list'){
+      const bindings=store.getBindings().filter(b=>b.enabled===true&&b.remote===true);
+      return send(200,{ok:true,result:{ok:true,bindings:bindings.map(b=>({bindingId:b.id,projectId:b.agentId,teamId:b.teamId,title:b.title??null,createdAt:b.createdAt??null,path:'/mcp/'+b.agentId}))}});
+     }
+     throw fail('INVALID_REMOTE_ACTION');
+    }
     // Read-only project directory for the MCP bridge: names plus an L3 excerpt, so a
     // caller can tell projects apart. Read-only and owned projects only.
     if(url.pathname==='/bridge/catalog'){

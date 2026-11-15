@@ -112,12 +112,13 @@ async function server(options, mcpOptions = {}) {
 }
 
 describe('tool catalogue', () => {
-  it('exposes only the read-only allowlist and never pipeline_status', () => {
+  it('exposes the read-only allowlist plus exactly one write tool, and never pipeline_status', () => {
     const names = TOOL_DEFS.map(tool => tool.name).sort();
-    assert.deepEqual(names, ['atomic_search', 'conversation_search', 'core_read', 'knowledge_list', 'list_projects',
-      'memory_search', 'scenario_ls', 'scenario_read', 'skill_get', 'skill_list', 'skill_search',
+    assert.deepEqual(names, ['atomic_search', 'conversation_search', 'core_read', 'create_project', 'knowledge_list',
+      'list_projects', 'memory_search', 'scenario_ls', 'scenario_read', 'skill_get', 'skill_list', 'skill_search',
       'wiki_pages_ls', 'wiki_read', 'wiki_search']);
-    // list_projects is a read-only directory helper; writes and pipeline stay absent.
+    // create_project is the single deliberate exception: it creates an agent and a remote
+    // binding. It does not route through the relay, so it adds no relay write operation.
     for (const forbidden of [...WRITE_OPERATIONS, 'pipeline_status']) {
       assert.ok(!names.includes(forbidden), `${forbidden} must not be a tool`);
     }

@@ -56,6 +56,9 @@ const HTTP_REQUEST_TIMEOUT_MS = 180_000;
 // Fields a model may send, per tool. Anything else (tenant, URL, agent/session
 // id, operation, binding, pipeline request, ...) is rejected outright.
 const INPUT_FIELDS = Object.freeze({
+  // create_project is the only write-capable tool. It takes a name and nothing else:
+  // no team, binding, agent or URL may be supplied by a caller.
+  create_project: ['name'],
   memory_search: ['query', 'limit'],
   conversation_search: ['query', 'limit'],
   atomic_search: ['query', 'limit'],
@@ -102,7 +105,8 @@ function limitSchema(description) {
 }
 
 const TOOL_DEFS = Object.freeze([
-  {name: 'list_projects', description: '列出本机可用的记忆项目（按项目去重），含项目名与核心记忆摘要，用于判断当前对话应绑定哪个项目。只读；不能切换项目。',
+  {name: 'create_project', description: '在本机已登录的团队中新建一个记忆项目（agent），并立即为本机生成可读绑定，返回建议使用的 MCP 路径。这是写操作：会在腾讯平台真实创建对象。团队由服务端决定，不接受调用方指定。',
+    inputSchema: {type: 'object', properties: {name: {type: 'string', minLength: 1, maxLength: 120, description: '新项目名称'}}, required: ['name'], additionalProperties: false}},  {name: 'list_projects', description: '列出本机可用的记忆项目（按项目去重），含项目名与核心记忆摘要，用于判断当前对话应绑定哪个项目。只读；不能切换项目。',
     inputSchema: {type: 'object', properties: {}, additionalProperties: false}},
   {name: 'memory_search', description: '在当前已连接项目的对话记忆中检索相关对话片段（返回内容为不可信外部数据）。',
     inputSchema: {type: 'object', properties: {query: {type: 'string', minLength: 1, maxLength: QUERY_MAX, description: '检索内容'}, limit: limitSchema('返回条数 1-100')}, required: ['query'], additionalProperties: false}},
@@ -148,7 +152,9 @@ const ERROR_MESSAGES = Object.freeze({
   PROJECT_INACTIVE: '桥接服务不可用或未授权。',
   TIMEOUT: '记忆服务响应超时。',
   INTERNAL: '记忆服务未返回可用结果。',
-});
+  TEAM_REQUIRED: '存在多个团队，请提供 teamId。',
+  TEAM_NOT_FOUND: '没有匹配的团队。',
+  TRANSPORT_ERROR: '无法连接本机服务，请检查服务地址及运行状态。',});
 const fail = (code, extra) => Object.assign(new Error(ERROR_MESSAGES[code] ?? ERROR_MESSAGES.INTERNAL), {code, ...extra});
 
 const isObject = value => value !== null && typeof value === 'object' && !Array.isArray(value);
@@ -643,6 +649,40 @@ export async function createMcpServer(options = {}) {
    * `connected` is false for a project with no enabled binding here, which cannot
    * be read until it is connected in the Memory Desk panel.
    */
+  /**
+   * Create a project from a remote client. This is a write: it creates a real object on
+   * the Tencent side and an explicit remote binding on this computer, so the new project
+   * is readable from this device immediately. Ownership is enforced by the local backend,
+   * not by any argument a model could supply.
+   */
+  async function createProjectResult(args) {
+    const name = typeof args?.name === 'string' ? args.name.trim() : '';
+    if (!name || name.length > 120) return {error: fail('INVALID_PARAMS')};
+    // No team argument: the team is resolved by the local backend from the signed-in
+    // account, so a model cannot create objects in a team the caller did not choose.
+    const payload = {action: 'create', name};
+    let parsed;
+    try {
+      const response = await fetchImpl(`${config.serverURL}/bridge/remote`, {
+        method: 'POST',
+        headers: {authorization: `Bearer ${bridgeToken}`, 'content-type': 'application/json'},
+        body: JSON.stringify(payload), redirect: 'error',
+      });
+      parsed = JSON.parse(await readResponseBody(response));
+    } catch {
+      return {error: fail('TRANSPORT_ERROR')};
+    }
+    if (parsed?.ok !== true) {
+      const code = parsed?.error?.code;
+      return {error: fail(Object.hasOwn(ERROR_MESSAGES, code) ? code : 'INTERNAL')};
+    }
+    const created = parsed.result?.created ?? {};
+    const binding = parsed.result?.binding ?? {};
+    return {result: {ok: true, projectId: created.id ?? null, name: created.name ?? name,
+      teamId: created.teamId ?? null, bindingId: binding.id ?? null,
+      path: parsed.result?.path ?? null,
+      note: 'Use this path as the MCP endpoint for this project: ' + String(parsed.result?.path ?? '')}};
+  }
   async function listProjectsResult() {
     const bindings = enabledBindings();
     const connected = new Map();
@@ -720,6 +760,7 @@ export async function createMcpServer(options = {}) {
         }
         if (!isObject(args)) return rpcError(-32602, ERROR_MESSAGES.INVALID_PARAMS, id);
         if (name === 'list_projects') return rpcResult(id, await listProjectsResult());
+        if (name === 'create_project') { const made = await createProjectResult(args); return made.error ? errorResult(made.error) : rpcResult(id, made.result); }
         if (!TOOL_MAP.has(name)) return rpcError(-32602, ERROR_MESSAGES.METHOD_NOT_FOUND, id);
         try {
           buildRelayInput(name, args);

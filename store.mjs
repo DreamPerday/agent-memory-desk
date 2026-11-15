@@ -48,6 +48,21 @@ export async function openStore(dataDir){
    put('memberExclusions',(get('memberExclusions')??[]).filter(id=>id!==input.sessionId));
    return saveBinding(b);
   },
+  // A binding owned by a remote client rather than a DSH conversation. Remote clients
+  // have no reported session, so the eligibility checks used by 'connect' cannot apply;
+  // this creates an explicit remote binding instead. It carries remote:true so the
+  // connector's session reconciliation leaves it alone, and it is idempotent per
+  // project so repeated creates do not pile up bindings.
+  async createRemoteBinding(input){
+   if(!safeId(input?.agentId)||!safeId(input?.teamId)||!safeId(input?.userId))throw fail('INVALID_BINDING');
+   const existing=bindings().find(b=>b.enabled===true&&b.remote===true&&b.agentId===input.agentId&&b.teamId===input.teamId&&b.userId===input.userId);
+   if(existing)return existing;
+   const b={id:'bind-'+randomUUID(),generation:randomBytes(16).toString('hex'),
+    sessionId:'session-mcp-remote-'+randomUUID(),agentId:input.agentId,teamId:input.teamId,userId:input.userId,
+    enabled:true,remote:true,title:typeof input.name==='string'?input.name.slice(0,200):null,
+    createdAt:new Date().toISOString(),status:{phase:'ready',confirmed:0,pending:false,buckets:[]}};
+   return saveBinding(b);
+  },
   poll(input){
    if(input?.connectorId!=='dsh-local'||!Array.isArray(input.sessions)||input.sessions.length>1000||!Array.isArray(input.statuses)||input.statuses.length>1000)throw fail('INVALID_BRIDGE_MESSAGE');
    sessions=input.sessions.filter(s=>idRE.test(s.id)).map(s=>({id:s.id,title:String(s.title??s.id).slice(0,200),cwd:String(s.cwd??'').slice(0,1000),provider:String(s.provider??'').slice(0,128),model:String(s.model??'').slice(0,128),live:s.live===true,eligible:s.eligible===true,parentSessionId:idRE.test(s.parentSessionId??'')?s.parentSessionId:null,memberName:typeof s.memberName==='string'?s.memberName.slice(0,120):null}));
