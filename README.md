@@ -36,3 +36,15 @@ Repository: https://github.com/DreamPerday/agent-memory-desk (private)
 - Auto Wiki: verified on a synthetic project (11 pages, then incremental version 3 to 7 with a new page).
 - Remote access: a public relay server was installed and runs as a systemd service; the host PC and a second PC both peer with it; the host's overlay port forwarding is live and `http://10.144.144.1:8770/health` returns 200. See [`remote-access/docs/easytier.md`](remote-access/docs/easytier.md) for the verified topology and the three commands that prove a client can call the tools.
 - Not verified here: a tool call issued by the AI client on the second computer (that machine was not operated from this repo's host), tool invocation inside the ChatGPT desktop app, and Claude Code (not installed).
+
+## 操作手册索引
+
+| 文档 | 内容 |
+|---|---|
+| [remote-access/docs/local-clients.md](remote-access/docs/local-clients.md) | 本机客户端接入（Codex / Claude Code / DSH）、每对话选项目与 `create`、Windows ASCII 启动器、Multica 注意事项 |
+| [remote-access/docs/easytier.md](remote-access/docs/easytier.md) | 异地接入实测拓扑：中继服务器、主机与客户端 TOML、三种客户端远程注册、自检三步 |
+| [remote-access/docs/import-history.md](remote-access/docs/import-history.md) | 把本地历史导入新 agent：为什么写场景会失败、`core_write` 实测步骤与限制 |
+| [remote-access/README.md](remote-access/README.md) | 异地接入总览；Windows 常驻与自愈（Docker 自启 + `MemoryDeskKeepAlive`） |
+| [docs/easytier.md](docs/easytier.md) | 早期中文组网方案（历史参考；实测版本以上表 easytier.md 为准） |
+| [FEATURES.md](FEATURES.md) | 功能清单与当前启用状态 |
+| [README-APP.md](README-APP.md) | 应用本身的运行与配置 |
