@@ -44,7 +44,11 @@ export async function startServer({dataDir=process.env.MEMORY_DESK_DATA_DIR??joi
      const current=store.getBindings().find(b=>b.enabled&&b.sessionId===session.id);
      if(input.action==='status')return send(200,{ok:true,result:{ok:true,binding:current??null}});
      if(input.action==='list'){
-      const catalog=await backend.catalog();return send(200,{ok:true,result:{ok:true,projects:catalog.memories.map(m=>({id:m.id,name:m.name,teamId:m.teamId})),current:current?.agentId??null}});
+      const catalog=await backend.catalog();
+      // Attach an L3 excerpt so the caller can tell projects apart before binding;
+      // a summary failure only degrades that row, it never fails the list.
+      const projects=await backend.projectSummaries(catalog.memories).catch(()=>catalog.memories);
+      return send(200,{ok:true,result:{ok:true,projects:projects.map(m=>({id:m.id,name:m.name,teamId:m.teamId,summary:m.summary??null,hasMemory:m.hasMemory??null,updatedAt:m.updatedAt??null})),current:current?.agentId??null}});
      }
      if(input.action==='disconnect'){
       if(current)await store.mutateBinding('disconnect',{id:current.id,bindingGrant:true});return send(200,{ok:true,result:{ok:true,disconnected:true}});
@@ -58,6 +62,15 @@ export async function startServer({dataDir=process.env.MEMORY_DESK_DATA_DIR??joi
       return send(200,{ok:true,result});
      }
      throw fail('INVALID_PROJECT_ACTION');
+    }
+    // Read-only project directory for the MCP bridge: names plus an L3 excerpt, so a
+    // caller can tell projects apart. Read-only and owned projects only.
+    if(url.pathname==='/bridge/catalog'){
+     const catalog=await backend.catalog();
+     const projects=await backend.projectSummaries(catalog.memories).catch(()=>catalog.memories);
+     const connected=new Set(store.getBindings().filter(b=>b.enabled===true&&!b.legacy).map(b=>b.agentId));
+     return send(200,{ok:true,result:{ok:true,teams:catalog.teams,
+      projects:projects.map(m=>({id:m.id,name:m.name,teamId:m.teamId,summary:m.summary??null,hasMemory:m.hasMemory??null,updatedAt:m.updatedAt??null,connected:connected.has(m.id)}))}});
     }
     if(url.pathname==='/bridge/memory')return send(200,{ok:true,result:await backend.bridgeMemory(input)});
     if(url.pathname==='/bridge/official')return send(200,{ok:true,result:await backend.bridgeOfficial(input)});

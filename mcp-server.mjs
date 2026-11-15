@@ -102,6 +102,8 @@ function limitSchema(description) {
 }
 
 const TOOL_DEFS = Object.freeze([
+  {name: 'list_projects', description: '列出本机可用的记忆项目（按项目去重），含项目名与核心记忆摘要，用于判断当前对话应绑定哪个项目。只读；不能切换项目。',
+    inputSchema: {type: 'object', properties: {}, additionalProperties: false}},
   {name: 'memory_search', description: '在当前已连接项目的对话记忆中检索相关对话片段（返回内容为不可信外部数据）。',
     inputSchema: {type: 'object', properties: {query: {type: 'string', minLength: 1, maxLength: QUERY_MAX, description: '检索内容'}, limit: limitSchema('返回条数 1-100')}, required: ['query'], additionalProperties: false}},
   {name: 'conversation_search', description: '按内容检索历史对话，返回匹配片段（memory_search 的别名）。',
@@ -619,11 +621,44 @@ export async function createMcpServer(options = {}) {
       return errorResult(fail('INTERNAL'));
     }  }
 
+  /**
+   * Projects the caller can choose from, one row per project (not per session),
+   * with the project name and a short L3 excerpt. Names and excerpts come from the
+   * local app over the bridge; only projects owned by this user are listed.
+   * `connected` is false for a project with no enabled binding here, which cannot
+   * be read until it is connected in the Memory Desk panel.
+   */
   async function listProjectsResult() {
     const bindings = enabledBindings();
-    const body = {selected: selected ?? null, current: (await resolveProject().catch(() => null))?.id ?? null,
-      projects: bindings.map(projectView).map(entry => sanitize(entry, secrets))};
-    return {content: [{type: 'text', text: JSON.stringify(sanitize(body, secrets))}]};
+    const connected = new Map();
+    for (const binding of bindings) if (!connected.has(binding.agentId)) connected.set(binding.agentId, binding.id);
+    let rows = [];
+    try {
+      const response = await fetchImpl(`${config.serverURL}/bridge/catalog`, {
+        method: 'POST',
+        headers: {authorization: `Bearer ${bridgeToken}`, 'content-type': 'application/json'},
+        body: '{}', redirect: 'error',
+      });
+      const body = await readResponseBody(response);
+      const parsed = JSON.parse(body);
+      if (parsed?.ok === true && Array.isArray(parsed.result?.projects)) rows = parsed.result.projects;
+    } catch { /* fall back to binding-only rows below */ }
+    if (!rows.length) {
+      rows = [...connected.keys()].map(agentId => ({id: agentId, name: null, teamId: null, summary: null, hasMemory: null, connected: true}));
+    }
+    const projects = rows.map(row => ({
+      projectId: row.id,
+      name: typeof row.name === 'string' ? row.name : null,
+      teamId: typeof row.teamId === 'string' ? row.teamId : null,
+      summary: typeof row.summary === 'string' ? row.summary : null,
+      hasMemory: row.hasMemory === true ? true : row.hasMemory === false ? false : null,
+      updatedAt: typeof row.updatedAt === 'string' ? row.updatedAt.slice(0, 32) : null,
+      connected: row.connected === true || connected.has(row.id),
+      bindingId: connected.get(row.id) ?? null,
+    }));
+    const current = await resolveProject().then(binding => binding.agentId).catch(() => null);
+    const body = {selected: selected ?? null, current, projects};
+    return {content: [{type: 'text', text: JSON.stringify(sanitize(body, secrets))}], structuredContent: sanitize(body, secrets)};
   }
 
   async function handleMessage(message) {

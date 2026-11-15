@@ -5,16 +5,16 @@ Status: implemented and verified against the live local Agent Memory. Clients ca
 ## Verified on this computer
 
 - Codex/ChatGPT: `codex mcp list` shows `tencent-memory` enabled, and a full handshake through the
-  registered command returned 13 read-only tools, the L3 profile (3895 chars) and 14 L2 scene entries.
+  registered command returned 14 read-only tools, the L3 profile (3895 chars) and 14 L2 scene entries.
 - Tenant-shaped arguments (`agent_id`, `team_id`, `user_id`, `session_id`, URL, binding, operation) and
   write tools are rejected before any upstream call.
 - HTTP mode: `/health` and `/mcp` require a Bearer token (401 without), browser `Origin` is refused (403),
-  a valid token returns 200 with 13 read-only tools.
+  a valid token returns 200 with 14 read-only tools.
 
 ## Windows: use an ASCII launcher path
 
-`codex mcp add` mangled the non-ASCII project path `D:\养猪\软件编写调试\memory-desk` into mojibake
-(`D:\鍏荤尓\杞欢缂栧啓璋冭瘯\...`), so the configured command did not exist and the server never started.
+`codex mcp add` mangled the non-ASCII project path `D:\鍏荤尓\杞欢缂栧啓璋冭瘯\memory-desk` into mojibake
+(`D:\閸忚崵灏揬鏉炴缂傛牕鍟撶拫鍐槸\...`), so the configured command did not exist and the server never started.
 The fix is to keep the registered path ASCII-only:
 
 1. Copy [`ascii-launcher.example.mjs`](../ascii-launcher.example.mjs) to an ASCII folder such as
@@ -42,13 +42,13 @@ A directory junction to the project does **not** work as a substitute; the launc
 | Claude Code | `claude mcp add --scope user tencent-memory -- <node> <launcher-or-server>`, then restart |
 | DSH Desktop profile | `@deepseek-ai/dsh-mcp-client` row (`transport: stdio`) in `~/.dsh/profiles/desktop/cordis.patch.yml` |
 | DSH **headless** (what Multica launches) | same row, but in `~/.dsh/profiles/headless/cordis.patch.yml` |
-| Another computer | Use **HTTP**, not stdio: publish only the MCP port over EasyTier and register `http://10.144.144.1:8770/mcp`. Codex, Claude Code and DSH recipes are in [`easytier.md`](easytier.md) §4 |
+| Another computer | Use **HTTP**, not stdio: publish only the MCP port over EasyTier and register `http://10.144.144.1:8770/mcp`. Codex, Claude Code and DSH recipes are in [`easytier.md`](easytier.md) 搂4 |
 
 ## Orchestrators such as Multica do not need special support
 
 Multica is a launcher, not a memory integration point: it starts the CLIs, and the CLIs load their own
 configuration. Concretely, on this machine Multica's DSH bridge runs `dsh --profile headless --json`, so
-the row must exist in the **headless** profile — adding it only to `desktop` has no effect there.
+the row must exist in the **headless** profile 鈥?adding it only to `desktop` has no effect there.
 Codex inherits `~/.codex/config.toml`, so one registration covers both a hand-started session and a
 Multica-started one.
 
@@ -60,7 +60,26 @@ dsh.cmd --profile headless --dump-config | Select-String 'tencent-memory'
 
 ## Selecting a project
 
+`list_projects` returns one row per **project** (not per session) with:
+
+| field | meaning |
+|---|---|
+| `projectId` | the project's agent id |
+| `name` | project name as shown in the panel |
+| `summary` | first ~240 characters of that project's L3 core memory |
+| `hasMemory` | whether the project has core memory at all |
+| `updatedAt` | when that core memory was last updated |
+| `connected` | whether this computer has an enabled binding for it |
+| `bindingId` | the binding to pass as `--project` when `connected` is true |
+
+This is what answers "which project should this conversation bind to?" instead of guessing from an
+opaque id. Two limits are intentional:
+
+- Only projects **owned by the authenticated user** are listed (`assertMemory` enforces ownership).
+- A project with `connected: false` cannot be read here; connect it in the Memory Desk panel first,
+  then it gains a `bindingId`.
+
 Exactly one enabled project is chosen automatically. With several connected projects, pass
 `--project bind-<uuid>` in the launcher or the client args; otherwise every read returns
 `PROJECT_AMBIGUOUS`. A model cannot switch projects: tenant, agent, session and binding fields are
-rejected by design.
+rejected by design, and `list_projects` only reads.

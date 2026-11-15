@@ -325,8 +325,8 @@ describe('tools/list', () => {
       assert.equal(reply.id, 'list-1');
       const names = reply.result.tools.map(tool => tool.name).sort();
       assert.deepEqual(names, [
-        'atomic_search', 'conversation_search', 'core_read', 'knowledge_list', 'memory_search',
-        'scenario_ls', 'scenario_read', 'skill_get', 'skill_list', 'skill_search',
+        'atomic_search', 'conversation_search', 'core_read', 'knowledge_list', 'list_projects',
+        'memory_search', 'scenario_ls', 'scenario_read', 'skill_get', 'skill_list', 'skill_search',
         'wiki_pages_ls', 'wiki_read', 'wiki_search',
       ]);
       assert.equal(reply.result.tools.length, TOOL_DEFS.length);
@@ -342,7 +342,9 @@ describe('tools/list', () => {
 
   it('never advertises a write, pipeline or host-only tool', () => {
     const names = new Set(TOOL_DEFS.map(tool => tool.name));
-    for (const forbidden of [...WRITE_OPERATIONS, ...HOST_ONLY_OPERATIONS, 'list_projects']) {
+    // list_projects is a read-only directory helper; every write/pipeline/host-only
+    // operation must still be absent.
+    for (const forbidden of [...WRITE_OPERATIONS, ...HOST_ONLY_OPERATIONS]) {
       assert.ok(!names.has(forbidden), `${forbidden} must not be exposed`);
     }
     for (const operation of Object.values(OPERATIONS)) {

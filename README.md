@@ -1,4 +1,4 @@
-# Agent Memory Desk — reuse on another computer
+﻿# Agent Memory Desk 鈥?reuse on another computer
 
 Private copy of a locally deployed TencentDB Agent Memory (Memory Desk) with a read-only MCP bridge for ChatGPT/Codex, Claude Code and DSH CLI, plus optional EasyTier access from other computers.
 
@@ -25,7 +25,7 @@ Repository: https://github.com/DreamPerday/agent-memory-desk (private)
 
 ## Security boundaries
 
-- Read-only MCP: 13 read tools, no writes, no tenant/agent/URL parameters; project identity comes from local bindings.
+- Read-only MCP: 14 read tools (including list_projects, which returns each project name and an L3 excerpt), no writes, no tenant/agent/URL parameters; project identity comes from local bindings.
 - HTTP MCP binds `127.0.0.1` only, requires a Bearer token from `data/mcp-token`, rejects foreign `Host` and any `Origin`.
 - Never publish port 8436: its login shortcut swaps the browser alias for the real business credential.
 - `data/`, tokens, databases and dependency caches are git-ignored.

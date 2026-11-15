@@ -1,4 +1,4 @@
-# EasyTier remote access (read-only MCP) — the setup that was actually run
+﻿# EasyTier remote access (read-only MCP) 鈥?the setup that was actually run
 
 This is the topology that was built and verified, not a proposal. Replacements for
 site-specific values are marked `<...>`; never commit the real secret or token.
@@ -42,7 +42,7 @@ easytier-cli -p 127.0.0.1:15888 peer
 
 **Cloud firewall matters more than the server firewall.** `ufw` was inactive and the
 `iptables` INPUT policy was `ACCEPT`, yet the server could not connect to its own
-public IP on 11010 — the cloud security group was dropping it. Allow **inbound TCP
+public IP on 11010 鈥?the cloud security group was dropping it. Allow **inbound TCP
 11010 and UDP 11010** in the provider console. Only after that did the host reach the
 relay.
 
@@ -79,7 +79,7 @@ Two mistakes worth avoiding, both of which were made here first:
   wastes attempts when it is `0.0.0.0`.
 - `network_secret = ""` leaves the network open to anyone who guesses the name.
 
-Only the host needs `[[port_forward]]`. The direction is **ingress overlay → loopback
+Only the host needs `[[port_forward]]`. The direction is **ingress overlay 鈫?loopback
 target**: `bind_addr` is the address peers dial, `dst_addr` is where the MCP server
 actually listens. Reversing them loops traffic back into the overlay.
 
@@ -159,7 +159,7 @@ Validate the composition before starting a model turn:
 dsh.cmd --profile <profile> --dump-config | Select-String 'tencent-memory-remote'
 ```
 
-### Prove the tools are reachable — run this on the client
+### Prove the tools are reachable 鈥?run this on the client
 
 The network being up does not prove the client can call tools. Check in this order:
 
@@ -168,7 +168,7 @@ The network being up does not prove the client can call tools. Check in this ord
 curl.exe -s -H "Authorization: Bearer $env:MEMORY_DESK_MCP_TOKEN" http://10.144.144.1:8770/health
 # expect: {"ok":true,...}
 
-# 2. tool catalogue (13 read-only tools)
+# 2. tool catalogue (14 read-only tools)
 curl.exe -s -X POST http://10.144.144.1:8770/mcp -H "Authorization: Bearer $env:MEMORY_DESK_MCP_TOKEN" `
   -H "content-type: application/json" `
   -d '{"jsonrpc":"2.0","id":1,"method":"tools/list"}'
@@ -181,7 +181,7 @@ curl.exe -s -X POST http://10.144.144.1:8770/mcp -H "Authorization: Bearer $env:
 ```
 
 If step 2 works but the client still shows no tools, the client has not reloaded its
-MCP configuration — restart Codex/ChatGPT/DSH so it re-reads the configuration.
+MCP configuration 鈥?restart Codex/ChatGPT/DSH so it re-reads the configuration.
 
 ## 5. Security rules that must hold
 
@@ -204,7 +204,7 @@ ASCII launcher used by the local clients.
 
 Not verified: a tool call **issued by an AI client on the other computer**. That machine
 was not operated from here, so this stays open until someone runs the step-4 checks on
-it. The Claude Code and DSH rows in §4 are written from their documented syntax and have
-not been executed — Claude Code is not installed anywhere in this setup, and the DSH
+it. The Claude Code and DSH rows in 搂4 are written from their documented syntax and have
+not been executed 鈥?Claude Code is not installed anywhere in this setup, and the DSH
 remote row has not been mounted on a second machine. Treat those two as untested
 recipes, not as verified steps.

@@ -432,5 +432,45 @@ export function createBackend({ getSettings, saveSettings, getBindings = () => [
       throw safeError(error);
     }
   }
-  return Object.freeze({ handle, bridgeMemory, bridgeOfficial, catalog });
+  // A short, human-readable excerpt of a project's L3 core memory. The full L3
+  // document opens with a heading and continues with a scene index; neither helps
+  // someone decide which project to bind, so only the prose body is kept.
+  function coreExcerpt(text, limit = 240) {
+    if (typeof text !== 'string' || !text) return null;
+    const body = text.split(/\n---\n/)[0] ?? '';
+    const cleaned = body.replace(/^\s*#{1,6}.*$/gm, ' ').replace(/[>*_`]/g, ' ').replace(/\s+/g, ' ').trim();
+    if (!cleaned) return null;
+    return cleaned.length > limit ? cleaned.slice(0, limit) + '…' : cleaned;
+  }
+
+  /**
+   * Attach an L3 excerpt to each catalog project so a caller can tell projects
+   * apart before binding. Reads only projects owned by the authenticated user
+   * (assertMemory enforces ownership), never throws for a single project, and
+   * bounds both the number of projects and each upstream call.
+   */
+  async function projectSummaries(projects, { limit = 240, maxProjects = 12, timeoutMs = 8000 } = {}) {
+    const rows = Array.isArray(projects) ? projects.slice(0, maxProjects) : [];
+    const ctx = await context();
+    const one = async project => {
+      try {
+        const tenant = await assertMemory(ctx, project.id, project.teamId, undefined);
+        const client = createOfficialCore({
+          baseURL: ctx.coreURL, panelURL: serviceURL(ctx.settings.panelURL), tenant,
+          sessionId: 'project-summary', fetch: fetchFn, check: () => true,
+          getCredential: async () => ({ apiKey: ctx.key, userKey: ctx.key }),
+        });
+        const read = client.request('core_read', {});
+        const result = await Promise.race([read, new Promise((_, reject) => setTimeout(() => reject(fail('TIMEOUT')), timeoutMs))]);
+        const excerpt = coreExcerpt(result?.content, limit);
+        return { ...project, summary: excerpt, hasMemory: excerpt !== null,
+          updatedAt: typeof result?.updated_at === 'string' ? result.updated_at.slice(0, 32) : null };
+      } catch {
+        return { ...project, summary: null, hasMemory: null, updatedAt: null };
+      }
+    };
+    return await Promise.all(rows.map(one));
+  }
+
+  return Object.freeze({ handle, bridgeMemory, bridgeOfficial, catalog, projectSummaries });
 }

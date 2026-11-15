@@ -114,9 +114,11 @@ async function server(options, mcpOptions = {}) {
 describe('tool catalogue', () => {
   it('exposes only the read-only allowlist and never pipeline_status', () => {
     const names = TOOL_DEFS.map(tool => tool.name).sort();
-    assert.deepEqual(names, ['atomic_search', 'conversation_search', 'core_read', 'knowledge_list', 'memory_search',
-      'scenario_ls', 'scenario_read', 'skill_get', 'skill_list', 'skill_search', 'wiki_pages_ls', 'wiki_read', 'wiki_search']);
-    for (const forbidden of [...WRITE_OPERATIONS, 'pipeline_status', 'list_projects']) {
+    assert.deepEqual(names, ['atomic_search', 'conversation_search', 'core_read', 'knowledge_list', 'list_projects',
+      'memory_search', 'scenario_ls', 'scenario_read', 'skill_get', 'skill_list', 'skill_search',
+      'wiki_pages_ls', 'wiki_read', 'wiki_search']);
+    // list_projects is a read-only directory helper; writes and pipeline stay absent.
+    for (const forbidden of [...WRITE_OPERATIONS, 'pipeline_status']) {
       assert.ok(!names.includes(forbidden), `${forbidden} must not be a tool`);
     }
     for (const operation of READ_ONLY_OPERATIONS) assert.ok(!WRITE_OPERATIONS.includes(operation), operation);
@@ -245,7 +247,11 @@ describe('project selection', () => {
     assert.equal(fetch.calls.length, 0, 'no cross-project read may happen');
 
     const listing = await app.handleRaw(JSON.stringify({jsonrpc: '2.0', id: 8, method: 'tools/call', params: {name: 'list_projects', arguments: {}}}));
-    assert.deepEqual(JSON.parse(listing.result.content[0].text).projects.map(project => project.id), [PROJECT_A, PROJECT_B]);
+    // The listing is per project now, not per session: each row carries the project
+    // id plus the binding that can read it.
+    const rows = JSON.parse(listing.result.content[0].text).projects;
+    assert.deepEqual(rows.map(project => project.projectId).sort(), ['agt-7777', 'agt-other']);
+    assert.deepEqual(rows.map(project => project.bindingId).sort(), [PROJECT_A, PROJECT_B].sort());
     app.close();
   });
 
