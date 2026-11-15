@@ -110,9 +110,53 @@ Differences from the host: omit `instance_id` (let it generate), use a different
 The token lives in the host's `data/mcp-token`. Move it to the other computer out of
 band; never paste it into chat, a repository, or a shell history file.
 
+Use the **HTTP** transport on a remote computer. The stdio registration used on the host
+does not work there: there is no `mcp-server.mjs` and no `data/` directory on that
+machine. DSH additionally scrubs child-process environment variables whose names match
+`TOKEN|SECRET|KEY|PASSWORD`, so a stdio child cannot receive the token at all.
+
+### Codex / ChatGPT (on the remote computer)
+
 ```powershell
 $env:MEMORY_DESK_MCP_TOKEN = '<token from host data/mcp-token>'
 codex mcp add tencent-memory-remote --url http://10.144.144.1:8770/mcp --bearer-token-env-var MEMORY_DESK_MCP_TOKEN
+```
+
+### Claude Code (on the remote computer)
+
+```powershell
+$env:MEMORY_DESK_MCP_TOKEN = '<token from host data/mcp-token>'
+claude mcp add --transport http tencent-memory-remote http://10.144.144.1:8770/mcp `
+  --header "Authorization: Bearer $env:MEMORY_DESK_MCP_TOKEN"
+```
+
+Claude Code writes that header into `~/.claude.json` verbatim, so the token ends up in
+plain text on the remote disk. If that is not acceptable, use an SSH tunnel instead and
+point the client at `http://127.0.0.1:8770/mcp`, as described in the fallback section.
+
+### DSH CLI (on the remote computer)
+
+Add the row to the profile patch used by that CLI (`~/.dsh/profiles/<profile>/cordis.patch.yml`).
+Keep the token in an environment variable and reference it, so the patch stores only the
+variable name:
+
+```yaml
+- insert:
+    - id: mcp-tencent-memory-remote
+      name: '@deepseek-ai/dsh-mcp-client'
+      config:
+        serverName: tencent-memory-remote
+        transport: http
+        url: 'http://10.144.144.1:8770/mcp'
+        headers:
+          Authorization: 'Bearer ${MEMORY_DESK_MCP_TOKEN}'
+        toolCallTimeoutMs: 120000
+```
+
+Validate the composition before starting a model turn:
+
+```powershell
+dsh.cmd --profile <profile> --dump-config | Select-String 'tencent-memory-remote'
 ```
 
 ### Prove the tools are reachable — run this on the client
@@ -137,7 +181,7 @@ curl.exe -s -X POST http://10.144.144.1:8770/mcp -H "Authorization: Bearer $env:
 ```
 
 If step 2 works but the client still shows no tools, the client has not reloaded its
-MCP configuration — restart Codex/ChatGPT (or `codex mcp list` to confirm the entry).
+MCP configuration — restart Codex/ChatGPT/DSH so it re-reads the configuration.
 
 ## 5. Security rules that must hold
 
@@ -152,10 +196,15 @@ MCP configuration — restart Codex/ChatGPT (or `codex mcp list` to confirm the 
 
 ## 6. Verified vs not verified
 
-Verified: relay service active and listening; host and client both peer with it;
-overlay port forwarding active; `health` and the read path returning 200 from the
-host side; 101/101 MCP simulated tests; live stdio and HTTP reads of the L3 profile.
+Verified: relay service active and listening; three nodes peered (relay `.10`, host `.1`,
+client `.2`); overlay port forwarding active on both `127.0.0.1:8770` and
+`10.144.144.1:8770`; `health` returning 200 over the overlay; 101/101 MCP simulated
+tests; live stdio and HTTP reads of the L3 profile (3895 chars, 14 scenes) through the
+ASCII launcher used by the local clients.
 
-Not verified: a tool call **issued by an AI client on the other computer**. That
-machine was not operated from here, so this stays open until someone runs the step-4
-checks on it. Claude Code is not installed anywhere in this setup.
+Not verified: a tool call **issued by an AI client on the other computer**. That machine
+was not operated from here, so this stays open until someone runs the step-4 checks on
+it. The Claude Code and DSH rows in §4 are written from their documented syntax and have
+not been executed — Claude Code is not installed anywhere in this setup, and the DSH
+remote row has not been mounted on a second machine. Treat those two as untested
+recipes, not as verified steps.

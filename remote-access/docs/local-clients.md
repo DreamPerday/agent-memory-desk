@@ -42,7 +42,7 @@ A directory junction to the project does **not** work as a substitute; the launc
 | Claude Code | `claude mcp add --scope user tencent-memory -- <node> <launcher-or-server>`, then restart |
 | DSH Desktop profile | `@deepseek-ai/dsh-mcp-client` row (`transport: stdio`) in `~/.dsh/profiles/desktop/cordis.patch.yml` |
 | DSH **headless** (what Multica launches) | same row, but in `~/.dsh/profiles/headless/cordis.patch.yml` |
-| Another computer | Publish only the HTTP MCP port over EasyTier; see `easytier.md` |
+| Another computer | Use **HTTP**, not stdio: publish only the MCP port over EasyTier and register `http://10.144.144.1:8770/mcp`. Codex, Claude Code and DSH recipes are in [`easytier.md`](easytier.md) §4 |
 
 ## Orchestrators such as Multica do not need special support
 
