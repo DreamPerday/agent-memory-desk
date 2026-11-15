@@ -106,3 +106,34 @@ rejected by design, and `list_projects` only reads.
 restart before the new action appears. The Memory Desk app (`server.mjs`) must also be restarted for
 `/bridge/projects` changes; verify with `--dump-config` for profile edits and a direct
 `POST /bridge/projects` for server edits.
+
+## Choosing the project per device (remote)
+
+One endpoint can serve **different projects to different devices**. The choice is carried by the
+transport, never by tool arguments, so a model can still only decide *what* to do, not *which
+project* to touch. Two spellings exist because not every client can send custom headers:
+
+| Spelling | Works with | Example |
+|---|---|---|
+| Project in the URL path | every client (it is just a URL) | `http://10.144.144.1:8770/mcp/bind-<uuid>` |
+| `x-memory-project` header | clients that support custom headers (Claude Code, DSH) | `x-memory-project: agt-<id>` |
+
+`codex mcp add` has no header option, so Codex must use the URL form:
+
+```powershell
+codex mcp add tencent-memory-remote --url http://10.144.144.1:8770/mcp/bind-<uuid> --bearer-token-env-var MEMORY_DESK_MCP_TOKEN
+```
+
+Rules enforced by the server:
+
+- The value may be a **binding id** (`bind-…`) or an **agent id** (`agt-…`), but it must match a
+  binding that is **enabled on this computer**. Anything else returns `PROJECT_NOT_FOUND`, so a
+  client can never reach a project this machine has not connected.
+- A malformed value (traversal, spaces, wrong shape) returns `400` before any work is done.
+- URL and header must agree; a conflict returns `400` instead of silently picking one.
+- No value at all falls back to `--project`, then to the single connected project, then
+  `PROJECT_AMBIGUOUS`.
+
+So for two devices: give one `/mcp/bind-<A>` and the other `/mcp/bind-<B>`. They share the token but
+read different projects. Verified on this host: the same token read 1263 chars of one project's L3
+through one path and 3907 chars of another project's L3 through the other path.
