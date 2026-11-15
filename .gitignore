@@ -24,3 +24,7 @@ dist/
 # local probe output
 e.txt
 o.txt
+
+# local config backups
+*.bak-*
+*.bak

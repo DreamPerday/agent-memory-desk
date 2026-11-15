@@ -68,3 +68,44 @@ was not operated from here. Claude Code is not installed in this setup.
 ## Status
 
 Verified on this host: stdio and HTTP tool calls read the live L3 profile and 14 scene entries; tenant-shaped arguments and write tools are rejected; HTTP requires the Bearer token (401 without it). Not yet verified: a second physical computer over EasyTier, and tool invocation inside the ChatGPT app or DSH CLI.
+
+## Keep it running (Windows)
+
+`CONNECTOR_FAILED` in a DSH conversation almost always means one of the two dependencies
+is not running: Docker Desktop (the three Tencent containers) or the Memory Desk app on
+8436. Two settings remove that failure mode:
+
+1. **Docker Desktop starts at sign-in.** Enabled through the per-user Run key
+   (`HKCU\Software\Microsoft\Windows\CurrentVersion\Run`) plus `AutoStart: true` in
+   `%APPDATA%\Docker\settings-store.json`.
+2. **A keep-alive task repairs the stack.** `keep-alive.ps1` starts whatever is missing
+   and is registered as the scheduled task `MemoryDeskKeepAlive` (at logon, then every
+   3 minutes). It checks the app on 8436 and the read-only MCP endpoint on 8770 with a
+   direct TCP connect, starts the missing one, verifies the port came up, and appends a
+   heartbeat to `data/supervisor.log`:
+
+   ```
+   2026-11-15T16:51:00 tick app=0 mcp=0
+   2026-11-15T16:51:00 app 8436 not listening; starting server.mjs
+   2026-11-15T16:51:01 app 8436 is up
+   2026-11-15T16:51:02 mcp 8770 is up
+   ```
+
+Verify or repair manually:
+
+```powershell
+Get-ScheduledTaskInfo -TaskName 'MemoryDeskKeepAlive'   # LastTaskResult 0 means success
+Start-ScheduledTask -TaskName 'MemoryDeskKeepAlive'     # run it now
+Get-Content .\data\supervisor.log -Tail 10              # heartbeat and actions
+```
+
+To stop the automation:
+
+```powershell
+Unregister-ScheduledTask -TaskName 'MemoryDeskKeepAlive' -Confirm:$false
+```
+
+The script is pure ASCII and derives its paths from `$PSScriptRoot`; PowerShell 5.1
+decodes a BOM-less script with the ANSI code page, so non-ASCII literals in it would be
+misread. Verified here by killing both listeners: the task restored 8436 and 8770 within
+25 seconds.
