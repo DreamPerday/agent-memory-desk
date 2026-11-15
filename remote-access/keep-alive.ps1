@@ -81,10 +81,24 @@ if (-not $appUp) {
 }
 
 # 3. Read-only MCP endpoint on 8770: used by other computers over the overlay.
+# The served project is pinned in data/mcp-project.txt (one binding id). Without that
+# file the endpoint starts unbound and every read reports PROJECT_AMBIGUOUS once more
+# than one project is connected, so a restart here must not silently drop it.
 if (-not $mcpUp) {
   if (Test-Path $DataDir) {
+    $projectFile = Join-Path $DataDir 'mcp-project.txt'
+    $projectArg = ''
+    if (Test-Path $projectFile) {
+      $pinned = (Get-Content $projectFile -Raw).Trim()
+      if ($pinned -match '^bind-[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$') {
+        $projectArg = ' --project ' + $pinned
+        Write-Log ('mcp 8770 pinned project: ' + $pinned)
+      } else {
+        Write-Log 'mcp-project.txt is not a valid binding id; starting unbound'
+      }
+    }
     Write-Log 'mcp 8770 not listening; starting mcp-server.mjs'
-    Start-Node 'mcp-server.mjs --data-dir data --http 8770'
+    Start-Node ('mcp-server.mjs --data-dir data --http 8770' + $projectArg)
     if (Wait-Port 8770) { Write-Log 'mcp 8770 is up' } else { Write-Log 'mcp 8770 FAILED to bind (check data/mcp-token)' }
   } else {
     Write-Log ('mcp 8770 not listening and data dir missing: ' + $DataDir)

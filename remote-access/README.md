@@ -99,6 +99,24 @@ Start-ScheduledTask -TaskName 'MemoryDeskKeepAlive'     # run it now
 Get-Content .\data\supervisor.log -Tail 10              # heartbeat and actions
 ```
 
+### Which project the read-only endpoint serves
+
+The MCP endpoint is single-project by design: the served project is fixed at start by
+`--project <binding id>`. With more than one connected project and no `--project`, every
+read returns `PROJECT_AMBIGUOUS`. A query parameter on the MCP URL cannot change it.
+
+The keep-alive task therefore reads the pin from `data/mcp-project.txt` (one binding id,
+no prefix). Write the binding you want, and every restart - manual or automatic - keeps
+serving it:
+
+```powershell
+Set-Content D:\养猪\软件编写调试\memory-desk\data\mcp-project.txt -Value 'bind-<uuid>' -NoNewline
+Start-ScheduledTask -TaskName 'MemoryDeskKeepAlive'
+```
+
+Remove or empty that file to start unbound again. To serve two projects at once, run a
+second instance on another port with its own `--project` and register it as a separate
+client entry; one endpoint never serves two projects.
 To stop the automation:
 
 ```powershell
