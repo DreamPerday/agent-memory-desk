@@ -760,7 +760,12 @@ export async function createMcpServer(options = {}) {
         }
         if (!isObject(args)) return rpcError(-32602, ERROR_MESSAGES.INVALID_PARAMS, id);
         if (name === 'list_projects') return rpcResult(id, await listProjectsResult());
-        if (name === 'create_project') { const made = await createProjectResult(args); return made.error ? errorResult(made.error) : rpcResult(id, made.result); }
+        if (name === 'create_project') {
+          const made = await createProjectResult(args);
+          // Both branches go through rpcResult: a bare tool result would omit the
+          // jsonrpc/id envelope and the client could not match it to its request.
+          return rpcResult(id, made.error ? errorResult(made.error) : successResult('create_project', made.result));
+        }
         if (!TOOL_MAP.has(name)) return rpcError(-32602, ERROR_MESSAGES.METHOD_NOT_FOUND, id);
         try {
           buildRelayInput(name, args);

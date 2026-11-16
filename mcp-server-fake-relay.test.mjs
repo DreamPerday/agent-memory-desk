@@ -318,6 +318,19 @@ describe('initialize', () => {
 
 // ================================================================= tools/list
 describe('tools/list', () => {
+  it('wraps create_project in a jsonrpc envelope even when it rejects arguments', async () => {
+    // A bare tool result would omit jsonrpc/id and the client could not match it.
+    const app = await server(await fixtureDir({bindings: [binding()]}), {fetch: createFakeRelay()});
+    try {
+      const reply = await app.handleRaw(rpc('tools/call', {name: 'create_project', arguments: {name: ''}}, 'create-1'));
+      assert.equal(reply.jsonrpc, '2.0');
+      assert.equal(reply.id, 'create-1');
+      assert.ok(Array.isArray(reply.result.content), 'result.content must be present');
+      assert.equal(reply.result.isError, true);
+    } finally {
+      await app.close();
+    }
+  });
   it('returns exactly the read-only allowlist plus create_project', async () => {
     const app = await server(await fixtureDir({bindings: [binding()]}), {fetch: createFakeRelay()});
     try {
