@@ -14,3 +14,15 @@ const SERVER = 'file:///D:/<project-dir>/memory-desk/mcp-server.mjs';
 const {createMcpServer, runStdio} = await import(SERVER);
 const app = await createMcpServer({dataDir: DATA_DIR});
 await runStdio(app);
+
+// The project this client reads. Set MEMORY_DESK_PROJECT (a bind- id or an agt- id) or
+// pass --project <id>. Without one, the server requires exactly one connected project
+// and answers PROJECT_AMBIGUOUS whenever several are connected.
+const argv = process.argv.slice(2);
+const flagIndex = argv.indexOf('--project');
+const fromArgv = flagIndex >= 0 ? argv[flagIndex + 1] : undefined;
+const projectId = process.env.MEMORY_DESK_PROJECT || fromArgv || undefined;
+
+const { createMcpServer, runStdio } = await import(SERVER_URL);
+const app = await createMcpServer({ dataDir: DATA_DIR, ...(projectId ? { projectId } : {}) });
+await runStdio(app);

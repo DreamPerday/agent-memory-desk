@@ -369,6 +369,7 @@ export function sanitize(value, secrets = []) {
 // Local configuration + project selection
 // ---------------------------------------------------------------------------
 
+const PROJECT_SELECT_RE = /^(?:bind|agt)-[A-Za-z0-9-]{3,64}$/;
 const BINDING_RE = /^bind-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const STATE_RE = /^[A-Za-z0-9][A-Za-z0-9._:-]{0,255}$/;
 
@@ -451,7 +452,11 @@ export async function createMcpServer(options = {}) {
 
   let selected = null;
   if (options.projectId !== undefined && options.projectId !== null) {
-    if (typeof options.projectId !== 'string' || !BINDING_RE.test(options.projectId)) throw new Error('--project 需要 bind-<uuid> 形式的绑定 id');
+    // Accept a binding id or an agent id: a client configured for a project should not
+    // have to know which of its bindings happens to be current.
+    if (typeof options.projectId !== 'string' || !PROJECT_SELECT_RE.test(options.projectId)) {
+      throw new Error('--project 需要 bind-<uuid> 绑定 id 或 agt- 开头的项目 id');
+    }
     selected = options.projectId;
   }
 
@@ -500,7 +505,7 @@ export async function createMcpServer(options = {}) {
       return hit;
     }
     if (selected) {
-      const hit = enabled.find(binding => binding.id === selected);
+      const hit = enabled.find(binding => binding.id === selected) ?? enabled.find(binding => binding.agentId === selected);
       if (!hit) throw fail('PROJECT_NOT_FOUND');
       return hit;
     }
