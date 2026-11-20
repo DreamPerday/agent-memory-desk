@@ -137,7 +137,15 @@ export async function startServer({dataDir=process.env.MEMORY_DESK_DATA_DIR??joi
    const types={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.mjs':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.json':'application/json; charset=utf-8','.svg':'image/svg+xml','.png':'image/png','.jpg':'image/jpeg','.jpeg':'image/jpeg','.webp':'image/webp','.ico':'image/x-icon','.woff':'font/woff','.woff2':'font/woff2','.ttf':'font/ttf','.wasm':'application/wasm','.pdf':'application/pdf'};
    let bytes,mime=types[extname(candidate).toLowerCase()];
    if(candidate.startsWith(officialRoot+sep)&&mime){try{bytes=await readFile(candidate);}catch(e){if(!['ENOENT','EISDIR'].includes(e.code))throw e;}}
-   if(!bytes){const target=files[url.pathname];if(!target||['/','/index.html'].includes(url.pathname))throw fail('NOT_FOUND');bytes=await readFile(join(appDir,'public',target[0]));mime=target[1]+'; charset=utf-8';}
+   if(!bytes){
+      const target=files[url.pathname];
+      if(!target)throw fail('NOT_FOUND');
+      // official-panel/dist is a build artifact and may be absent (fresh clone, or lost
+      // files). Fall back to public/ so the panel stays usable; the official build still
+      // wins whenever it exists.
+      try{bytes=await readFile(join(appDir,'public',target[0]));}catch{throw fail('NOT_FOUND');}
+      mime=target[1]+'; charset=utf-8';
+    }
    res.writeHead(200,{'content-type':mime});res.end(req.method==='HEAD'?undefined:bytes);
   }catch(e){
    const known=/^[A-Z_]{1,48}$/.test(e?.code??'');const code=known?e.code:'OPERATION_FAILED';
