@@ -47,5 +47,6 @@ Repository: https://github.com/DreamPerday/agent-memory-desk (private)
 | [remote-access/README.md](remote-access/README.md) | 异地接入总览；Windows 常驻与自愈（Docker 自启 + `MemoryDeskKeepAlive`） |
 | [remote-access/docs/tokens.md](remote-access/docs/tokens.md) | 三种 Bearer 令牌（bridge-token / mcp-token / 官方 user key）的来源、位置、获取与轮换 |
 | [docs/easytier.md](docs/easytier.md) | 早期中文组网方案（历史参考；实测版本以上表 easytier.md 为准） |
+| [docs/recovery-playbook.md](docs/recovery-playbook.md) | **配置丢失后的恢复手册**：令牌重建、user-key 提取、面板构建、git 代理、验收清单 |
 | [FEATURES.md](FEATURES.md) | 功能清单与当前启用状态 |
 | [README-APP.md](README-APP.md) | 应用本身的运行与配置 |
