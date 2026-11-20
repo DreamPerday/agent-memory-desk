@@ -97,7 +97,11 @@ export async function apply(ctx,config){
  });selectors.set(agent,dispose);}
  async function poll(){if(closed)return;while(polling){await polling;if(closed)return;}let release;polling=new Promise(r=>release=r);
   try{const agents=liveAgents();for(const a of agents)installSelector(a);for(const [a,d]of selectors)if(!agents.includes(a)){d();selectors.delete(a);}
-   const sessions=agents.map(a=>{const s=ctx.sessions.get(a.id);if(!s)return null;const member=ctx.get('agentTeams')?.tryMembership(a),parent=member?.role==='teammate'?member.root.id:null;return{id:a.id,title:ctx.get('sessionTitle')?.get(s)?.title??member?.name??a.id,cwd:s.header.cwd??'',...s.requestContext(),parentSessionId:parent,memberName:member?.name??null,live:true,eligible:root(s)};}).filter(Boolean);
+   // DSH 0.2.2 removed agentTeams.tryMembership; the subagent runtime now owns tree
+// identity. rootOf() resolves the tree root (the agent itself when it is the lead),
+// and namesOf() reports the member's model-facing name.
+ const memberOf=a=>{try{const r=ctx.get('subagents')?.rootOf?.(a);const n=ctx.get('subagents')?.namesOf?.(a);const name=typeof n?.name==='string'?n.name:typeof n?.fullName==='string'?n.fullName:null;return{parent:r&&r.id!==a.id?r.id:null,name};}catch{return{parent:null,name:null};}};
+ const sessions=agents.map(a=>{const s=ctx.sessions.get(a.id);if(!s)return null;const m=memberOf(a);return{id:a.id,title:ctx.get('sessionTitle')?.get(s)?.title??m.name??a.id,cwd:s.header.cwd??'',...s.requestContext(),parentSessionId:m.parent,memberName:m.name,live:true,eligible:root(s)};}).filter(Boolean);
    const value=await call('/bridge/poll',{connectorId:'dsh-local',sessions,statuses:[...states.values()].map(st=>({bindingId:st.binding.id,generation:st.binding.generation,status:summary(st)}))});const recovered=Date.now()-lastOnline>30000;lastOnline=Date.now();if(recovered)await writeFile(join(ledgerDir,'connector-status.json'),JSON.stringify({time:new Date().toISOString(),phase:'running',version:'2.0.2'}),{mode:0o600}).catch(()=>{});const allowed=new Map(value.bindings.map(b=>[b.id,b]));
    for(const st of states.values())if(!allowed.has(st.binding.id)||allowed.get(st.binding.id).generation!==st.binding.generation||!owns(st))unbind(st);
    for(const b of value.bindings)try{await bind(b);}catch(e){await writeFile(join(ledgerDir,'bind-error-'+b.generation+'.json'),JSON.stringify({time:new Date().toISOString(),code:errorCode(e)}),{mode:0o600}).catch(()=>{});}
