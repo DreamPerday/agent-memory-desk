@@ -27,7 +27,7 @@ import {dirname, join, resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {createInterface} from 'node:readline';
 import {randomBytes, timingSafeEqual} from 'node:crypto';
-import {lstat, readFile, writeFile} from 'node:fs/promises';
+import {appendFile, lstat, readFile, writeFile} from 'node:fs/promises';
 
 const APP_DIR = dirname(fileURLToPath(import.meta.url));
 const SERVER_INFO = Object.freeze({name: 'memory-desk-mcp', version: '1.0.0'});
@@ -928,13 +928,16 @@ function sendJson(res, status, value, extraHeaders = {}) {
   res.end(body);
 }
 
-export async function startHttpTransport(app, {port = 0, host = '127.0.0.1', token, maxBodyBytes = MAX_MESSAGE_BYTES, allowedHosts = []} = {}) {
+export async function startHttpTransport(app, {port = 0, host = '127.0.0.1', token, maxBodyBytes = MAX_MESSAGE_BYTES, allowedHosts = [], accessLog = ''} = {}) {
   if (host !== '127.0.0.1') return Promise.reject(new Error('HTTP 模式只允许绑定 127.0.0.1'));
   if (!/^[a-f0-9]{64}$/.test(token ?? '')) return Promise.reject(new Error('缺少 Bearer 令牌'));
   // Additional Host values (overlay names/IPs) that clients legitimately send.
   const allow = (Array.isArray(allowedHosts) ? allowedHosts : String(allowedHosts ?? '').split(','))
     .map(value => String(value).trim().toLowerCase().replace(/:\d+$/, '')).filter(Boolean);
   const httpServer = createServer(async (req, res) => {
+    // One line per request, so a client that never reaches this endpoint can be
+    // ruled out from the host side. The bearer token itself is never written.
+    if (accessLog) appendFile(accessLog, new Date().toISOString() + ' ' + req.method + ' ' + (req.url ?? '/') + ' host=' + (req.headers.host ?? '-') + ' token=' + (req.headers.authorization ? 'present' : 'absent') + ' x-memory-project=' + (req.headers['x-memory-project'] ?? '-') + ' ua=' + String(req.headers['user-agent'] ?? '-').slice(0, 60) + '\n').catch(() => {});
     let port_;
     try {
       port_ = httpServer.address().port;
@@ -1079,7 +1082,7 @@ async function main() {
     let token, transport;
     try {
       token = await ensureMcpToken(app.dataDir);
-      transport = await startHttpTransport(app, {port: parsed.values.http, token});
+      transport = await startHttpTransport(app, {port: parsed.values.http, token, accessLog: join(parsed.values.dataDir ?? DEFAULT_DATA_DIR, 'mcp-access.log')});
     } catch {
       console.error('memory-desk-mcp: 无法启动 HTTP 监听（端口占用或 data/mcp-token 不可用）。');
       app.close();
