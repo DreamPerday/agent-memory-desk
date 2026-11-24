@@ -1,0 +1,17 @@
+# Minimal configuration for the tdai-memory-core container.
+#
+# Bind-mount source for:
+#   tdai-memory-core  ->  /data/config/tdai-gateway.yaml
+# Path on the host:
+#   D:\养猪\软件编写调试\tdbam-runtime\.memory-core-config\tdai-gateway.yaml
+#
+# This file may legitimately be almost empty: the gateway reads every value it
+# needs from the container environment, which is still intact:
+#   TDAI_GATEWAY_PORT=8420  TDAI_GATEWAY_HOST=0.0.0.0
+#   TDAI_DATA_DIR=/data/tdai-memory  STORE_MODE=sqlite
+#   TDAI_GATEWAY_CONFIG=/data/config/tdai-gateway.yaml
+#
+# Keep server.apiKey unset. The container's TDAI_GATEWAY_API_KEY is empty, and the
+# panel plus the proxy send no matching bearer token: a non-empty value here makes
+# both of them fail with 401.
+{}

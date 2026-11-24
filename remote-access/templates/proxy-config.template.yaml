@@ -1,0 +1,68 @@
+# tdai-proxy configuration template (rebuilt 2026-11-24 after the originals were lost).
+#
+# The real file lives at:
+#   D:\养猪\软件编写调试\tdbam-runtime\.proxy-config\config.yaml
+# and is a bind-mount source for the tdai-proxy container. Keep it a *file*: if the
+# path turns into an empty directory, Docker refuses to start the container with
+#   error mounting ".../config.yaml" to rootfs at "/data/config.yaml"
+#
+# Fill the two placeholders from the memory-hub container environment, which still
+# carries them (never commit real values):
+#   LLM_BASE_URL = https://ztoken.app/v1         (or whatever upstream you use)
+#   LLM_API_KEY  = the 67-char key in LLM_API_KEY
+#
+#   docker inspect tdai-memory-hub --format '{{range .Config.Env}}{{println .}}{{end}}'
+#
+# Endpoints must name the core container (memory-core:8420), never 127.0.0.1:
+# inside the proxy container 127.0.0.1 is the proxy itself.
+
+server:
+  host: 0.0.0.0
+  port: 8096
+
+upstream:
+  url: ${LLM_BASE_URL}
+  apiKey: "${LLM_API_KEY}"
+
+auth:
+  enabled: true
+  url: http://memory-core:8420
+  timeoutMs: 5000
+
+tdai:
+  enabled: true
+  endpoint: http://memory-core:8420
+  apiKey: "local"
+  serviceId: "default"
+  memory:
+    enabled: true
+    inject: true
+    writeL0: true
+    recallL1: true
+    injectL2L3: true
+    l1Limit: 5
+    l2Limit: 3
+    timeoutMs: 5000
+
+skill:
+  endpoint: http://memory-core:8420
+  serviceToken: "local"
+  serviceId: "context-proxy"
+  timeoutMs: 1500
+
+redis:
+  enabled: false
+
+# Without these three sections the proxy only forwards LLM traffic: the startup log
+# then shows "injection: disabled" and "sessionInit: disabled".
+injection:
+  enabled: true
+  injectors: ["skill", "knowledge", "tdai-memory"]
+
+extraction:
+  enabled: true
+  extractors: ["skill", "tdai-memory"]
+
+sessionInit:
+  enabled: true
+  maxRetries: 3
