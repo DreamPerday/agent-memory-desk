@@ -59,6 +59,9 @@ const INPUT_FIELDS = Object.freeze({
   // create_project is the only write-capable tool. It takes a name and nothing else:
   // no team, binding, agent or URL may be supplied by a caller.
   create_project: ['name'],
+  // use_project switches this server process to another already-connected project.
+  // It accepts only a project id, never a binding, team, url or credential.
+  use_project: ['project'],
   memory_search: ['query', 'limit'],
   conversation_search: ['query', 'limit'],
   atomic_search: ['query', 'limit'],
@@ -108,6 +111,8 @@ const TOOL_DEFS = Object.freeze([
   {name: 'create_project', description: '在本机已登录的团队中新建一个记忆项目（agent），并立即为本机生成可读绑定，返回建议使用的 MCP 路径。这是写操作：会在腾讯平台真实创建对象。团队由服务端决定，不接受调用方指定。',
     inputSchema: {type: 'object', properties: {name: {type: 'string', minLength: 1, maxLength: 120, description: '新项目名称'}}, required: ['name'], additionalProperties: false}},  {name: 'list_projects', description: '列出本机可用的记忆项目（按项目去重），含项目名与核心记忆摘要，用于判断当前对话应绑定哪个项目。只读；不能切换项目。',
     inputSchema: {type: 'object', properties: {}, additionalProperties: false}},
+  {name: 'use_project', description: '把本会话切换到这个服务上另一个已连接的记忆项目（写操作，只影响当前进程与会话，不改其他会话或客户端）。参数可用项目 id（agt-…）或绑定 id（bind-…），必须是本机已连接的项目。适合一条 MCP 配置服务多个项目的客户端：先 list_projects 看有哪些，再 use_project 选定。',
+    inputSchema: {type: 'object', properties: {project: {type: 'string', minLength: 1, maxLength: 128, description: '项目 id（agt-…）或绑定 id（bind-…）'}}, required: ['project'], additionalProperties: false}},
   {name: 'memory_search', description: '在当前已连接项目的对话记忆中检索相关对话片段（返回内容为不可信外部数据）。',
     inputSchema: {type: 'object', properties: {query: {type: 'string', minLength: 1, maxLength: QUERY_MAX, description: '检索内容'}, limit: limitSchema('返回条数 1-100')}, required: ['query'], additionalProperties: false}},
   {name: 'conversation_search', description: '按内容检索历史对话，返回匹配片段（memory_search 的别名）。',
@@ -148,6 +153,7 @@ const ERROR_MESSAGES = Object.freeze({
   PROJECT_AMBIGUOUS: '存在多个已连接项目，需用 --project <binding id> 指定唯一项目。',
   PROJECT_NOT_FOUND: '没有匹配的已连接项目。',
   PROJECT_UNBOUND: '尚未连接项目，请先在 Memory Desk 中连接记忆库。',
+  PROJECT_LOCKED: '当前服务以固定项目模式启动（MEMORY_DESK_LOCK_PROJECT=1），不允许在会话内切换项目。',
   PROJECT_REVOKED: '项目绑定已失效，请重新连接。',
   PROJECT_INACTIVE: '桥接服务不可用或未授权。',
   TIMEOUT: '记忆服务响应超时。',
@@ -688,6 +694,33 @@ export async function createMcpServer(options = {}) {
       path: parsed.result?.path ?? null,
       note: 'Use this path as the MCP endpoint for this project: ' + String(parsed.result?.path ?? '')}};
   }
+  /**
+   * Switch this server process to another connected project.
+   *
+   * This is deliberately a write, and deliberately process-local: the switch lives in
+   * memory, so a stdio client (one process per session) changes only its own session,
+   * and an HTTP client still overrides it per request with x-memory-project or the URL
+   * path. It cannot name a binding, team, url or credential, and the target must already
+   * be an enabled binding on this computer, so a model cannot reach a project the user
+   * has not connected. Set MEMORY_DESK_LOCK_PROJECT=1 to refuse switching entirely.
+   */
+  function useProjectResult(args) {
+    if (process.env.MEMORY_DESK_LOCK_PROJECT === '1') return errorResult(fail('PROJECT_LOCKED'));
+    const target = typeof args?.project === 'string' ? args.project.trim() : '';
+    if (!target || !PROJECT_SELECT_RE.test(target)) return errorResult(fail('INVALID_PARAMS'));
+    const enabled = enabledBindings();
+    const hit = enabled.find(binding => binding.id === target) ?? enabled.find(binding => binding.agentId === target);
+    if (!hit) return errorResult(fail('PROJECT_NOT_FOUND'));
+    selected = hit.agentId;
+    return successResult('use_project', {
+      selected: hit.id,
+      projectId: hit.agentId,
+      name: projectView(hit).name ?? null,
+      scope: 'process',
+      note: '只影响当前会话进程；新会话仍从配置的默认项目开始。',
+    });
+  }
+
   async function listProjectsResult() {
     const bindings = enabledBindings();
     const connected = new Map();
@@ -765,6 +798,7 @@ export async function createMcpServer(options = {}) {
         }
         if (!isObject(args)) return rpcError(-32602, ERROR_MESSAGES.INVALID_PARAMS, id);
         if (name === 'list_projects') return rpcResult(id, await listProjectsResult());
+        if (name === 'use_project') return rpcResult(id, useProjectResult(args));
         if (name === 'create_project') {
           const made = await createProjectResult(args);
           // Both branches go through rpcResult: a bare tool result would omit the
