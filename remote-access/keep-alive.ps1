@@ -10,6 +10,11 @@ $ErrorActionPreference = 'Continue'
 $ProjectDir = Split-Path $PSScriptRoot -Parent
 $DataDir = Join-Path $ProjectDir 'data'
 $LogFile = Join-Path $DataDir 'supervisor.log'
+# Runtime assets that live beside memory-desk but are not part of this repository
+# (Python venv + ONNX model). Derived from $ProjectDir, never written as a literal:
+# the parent directory name contains non-ASCII characters, and a literal here would
+# break this file's ASCII-only rule below.
+$RuntimeDir = Join-Path (Split-Path $ProjectDir -Parent) 'tdbam-runtime'
 $Node = 'C:\Users\Administrator\.dsh\dsh-runtimes\dsh-plugin-desktop-primary-runtime\dependencies\node\bin\node.exe'
 $DockerCli = 'D:\Docker\DockerDesktop\resources\bin\docker.exe'
 $DockerApp = 'D:\Docker\DockerDesktop\Docker Desktop.exe'
@@ -47,7 +52,8 @@ function Wait-Port([int]$Port) {
 
 $appUp = Test-Port 8436
 $mcpUp = Test-Port 8770
-Write-Log ('tick app=' + [int]$appUp + ' mcp=' + [int]$mcpUp)
+$embedUp = Test-Port 8780
+Write-Log ('tick app=' + [int]$appUp + ' mcp=' + [int]$mcpUp + ' embed=' + [int]$embedUp)
 
 # 1. Docker engine: the three Tencent containers need it before anything else works.
 $engineUp = $false
@@ -102,5 +108,22 @@ if (-not $mcpUp) {
     if (Wait-Port 8770) { Write-Log 'mcp 8770 is up' } else { Write-Log 'mcp 8770 FAILED to bind (check data/mcp-token)' }
   } else {
     Write-Log ('mcp 8770 not listening and data dir missing: ' + $DataDir)
+  }
+}
+
+# 4. Embedding server on 8780: tdai-memory-core calls it for semantic recall.
+# It is a plain Python process on the host, NOT a container, so Docker's restart policy
+# does not cover it. Without it the core still serves FTS results, but query vectors
+# fail and the hybrid leg silently degrades to keyword matching.
+if (-not $embedUp) {
+  $EmbedDir = Join-Path $RuntimeDir 'embed-server'
+  $EmbedPy = Join-Path $RuntimeDir 'embed-venv\Scripts\python.exe'
+  $EmbedScript = Join-Path $EmbedDir 'server.py'
+  if ((Test-Path $EmbedPy) -and (Test-Path $EmbedScript)) {
+    Write-Log 'embed 8780 not listening; starting server.py'
+    Start-Process -FilePath $EmbedPy -ArgumentList ('"' + $EmbedScript + '"') -WorkingDirectory $EmbedDir -WindowStyle Hidden | Out-Null
+    if (Wait-Port 8780) { Write-Log 'embed 8780 is up' } else { Write-Log 'embed 8780 FAILED to bind' }
+  } else {
+    Write-Log ('embed 8780 not listening and runtime missing: ' + $EmbedDir)
   }
 }

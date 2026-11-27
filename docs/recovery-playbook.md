@@ -135,6 +135,43 @@ tencent_memory core_read  → 返回 L3 正文与场景索引
 
 只要这两个能返回数据，就无需恢复旧 bundle。
 
+## 第 8 步：恢复 embedding 服务（语义检索）
+
+`tdai-memory-core` 的语义检索依赖一个 OpenAI 兼容的 embedding 端点。它不是容器，而是宿主机上的 Python 进程，**Docker 的 restart 策略管不到它**。
+
+- 代码与说明：`remote-access/embed-server/`
+- 模型：`Xenova/bge-small-zh-v1.5` ONNX，512 维，24 MB，CPU 推理
+- 端口：8780
+
+安装（一次）：
+
+```powershell
+$runtime = 'D:\养猪\软件编写调试\tdbam-runtime'
+python -m venv "$runtime\embed-venv"
+& "$runtime\embed-venv\Scripts\python.exe" -m pip install onnxruntime tokenizers `
+    huggingface-hub fastapi uvicorn -i https://pypi.tuna.tsinghua.edu.cn/simple --timeout 60
+& "$runtime\embed-venv\Scripts\python.exe" "<repo>\remote-access\embed-server\fetch_model.py"
+```
+
+启动由 `remote-access/keep-alive.ps1` 第 4 段负责（登录时 + 每 3 分钟）。心跳日志里 `embed=1` 表示在线。
+
+接入配置（`tdai-gateway.yaml`）：
+
+```yaml
+embedding:
+  enabled: true
+  provider: custom
+  baseUrl: http://host.docker.internal:8780/v1
+  apiKey: local
+  model: bge-small-zh-v1.5
+  dimensions: 512
+  sendDimensions: false     # bge-* 收到 dimensions 会返回 400
+```
+
+验证：`/health` → `embeddingService: true`；再执行一次
+`remote-access/embed-server/backfill-vectors.cjs`（默认 dry-run），AI 与 L0 的
+`pending` 都应为 0。
+
 ## 收尾验收清单
 
 | 检查 | 命令 | 期望 |
@@ -146,4 +183,7 @@ tencent_memory core_read  → 返回 L3 正文与场景索引
 | 连接器在线 | `/api/bootstrap` 的 `connector.online` | true |
 | 流水线推进 | binding 的 `status.pipelines` | 出现 `succeeded` |
 | 面板可用 | GET `/` | 200，且为 dist 页面 |
+| 语义检索 | `/health` 的 `embeddingService` | true |
+| 向量覆盖 | `backfill-vectors.cjs` dry-run | `pending=0` |
+| 自启完整 | `supervisor.log` 心跳 | `app=1 mcp=1 embed=1` |
 | 仓库同步 | `git status` / `git ls-remote` | clean / 本地=远端 |

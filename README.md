@@ -46,7 +46,9 @@ Repository: https://github.com/DreamPerday/agent-memory-desk (private)
 | [remote-access/docs/import-history.md](remote-access/docs/import-history.md) | 把本地历史导入新 agent：为什么写场景会失败、`core_write` 实测步骤与限制 |
 | [remote-access/README.md](remote-access/README.md) | 异地接入总览；Windows 常驻与自愈（Docker 自启 + `MemoryDeskKeepAlive`） |
 | [remote-access/docs/tokens.md](remote-access/docs/tokens.md) | 三种 Bearer 令牌（bridge-token / mcp-token / 官方 user key）的来源、位置、获取与轮换 |
+| [remote-access/embed-server/README.md](remote-access/embed-server/README.md) | **本地 embedding 服务**：为什么需要、CPU 实测数据、安装与接入、向量回填的两个陷阱 |
+| [docs/knowledge-assets.md](docs/knowledge-assets.md) | **知识库资产分配**：三层存储（hub / core 实体 / 元数据）、正确新建顺序、绑定的全量替换陷阱 |
 | [docs/easytier.md](docs/easytier.md) | 早期中文组网方案（历史参考；实测版本以上表 easytier.md 为准） |
-| [docs/recovery-playbook.md](docs/recovery-playbook.md) | **配置丢失后的恢复手册**：令牌重建、user-key 提取、面板构建、git 代理、验收清单 |
+| [docs/recovery-playbook.md](docs/recovery-playbook.md) | **配置丢失后的恢复手册**：令牌重建、user-key 提取、面板构建、git 代理、embedding 服务、验收清单 |
 | [FEATURES.md](FEATURES.md) | 功能清单与当前启用状态 |
 | [README-APP.md](README-APP.md) | 应用本身的运行与配置 |
