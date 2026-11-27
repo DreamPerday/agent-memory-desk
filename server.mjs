@@ -42,7 +42,18 @@ export async function startServer({dataDir=process.env.MEMORY_DESK_DATA_DIR??joi
      if(!session)throw fail('SESSION_NOT_REPORTED','DSH 尚未报告该成员，稍后重试。');
       if(store.getSettings().agentSelection===false&&!['status','disconnect'].includes(input.action))throw fail('PROJECT_SELECTION_DISABLED');
      const current=store.getBindings().find(b=>b.enabled&&b.sessionId===session.id);
-     if(input.action==='status')return send(200,{ok:true,result:{ok:true,binding:current??null}});
+     if(input.action==='status'){
+      const optedOut=(store.getMemoryOptOut?.()??[]).includes(session.id);
+      return send(200,{ok:true,result:{ok:true,binding:current??null,optedOut}});
+     }
+     // Opting out is a per-conversation decision: this conversation stops reading and
+     // writing project memory, and no teammate is auto-joined under it. It does not
+     // touch any other conversation, the project itself, or the team.
+     if(input.action==='optOut'){
+      if(typeof input.optOut!=='boolean')throw fail('INVALID_INPUT');
+      const result=await store.optOutSession({sessionId:session.id,optOut:input.optOut});
+      return send(200,{ok:true,result});
+     }
      if(input.action==='create'){
       if(typeof input.name!=='string'||!input.name.trim()||input.name.trim().length>120||
          (input.teamId!==undefined&&(typeof input.teamId!=='string'||input.teamId.length>256)))throw fail('INVALID_INPUT');

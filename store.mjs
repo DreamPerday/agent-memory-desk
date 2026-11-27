@@ -20,11 +20,46 @@ export async function openStore(dataDir){
  const tokenPath=join(dir,'bridge-token');
  try{bridgeToken=(await readFile(tokenPath,'utf8')).trim();}catch(e){if(e.code!=='ENOENT')throw e;bridgeToken=randomBytes(32).toString('hex');await writeFile(tokenPath,bridgeToken+'\n',{mode:0o600,flag:'wx'});}
  if(!/^[a-f0-9]{64}$/.test(bridgeToken))throw fail('INVALID_BRIDGE_TOKEN');
- const api={dir,tokenPath,bridgeToken,getSettings:()=>structuredClone(settings),getBindings:bindings,getSessions:()=>structuredClone(sessions),connectorStatus:()=>({online:!!lastSeen&&Date.now()-lastSeen<30000,lastSeen:lastSeen?new Date(lastSeen).toISOString():null}),
+ const api={dir,tokenPath,bridgeToken,getSettings:()=>structuredClone(settings),getBindings:bindings,getSessions:()=>structuredClone(sessions),getMemoryOptOut:()=>structuredClone(get('memoryOptOut')??[]),async setMemoryOptOut(sessionId,optedOut){if(typeof sessionId!=='string'||!idRE.test(sessionId))throw fail('INVALID_INPUT');if(typeof optedOut!=='boolean')throw fail('INVALID_INPUT');const current=new Set(get('memoryOptOut')??[]);if(optedOut)current.add(sessionId);else current.delete(sessionId);put('memoryOptOut',[...current]);return {ok:true,sessionId,optedOut};},connectorStatus:()=>({online:!!lastSeen&&Date.now()-lastSeen<30000,lastSeen:lastSeen?new Date(lastSeen).toISOString():null}),
   async saveSettings(patch){
    settings={...settings,...patch};
    if(Object.hasOwn(patch,'userKey')){if(patch.userKey){await writeFile(join(dir,'user-key'),patch.userKey,{mode:0o600});settings.userKeyFile=join(dir,'user-key');}delete settings.userKey;}
    put('settings',settings);return api.getSettings();
+  },
+  // A conversation-level opt-out. Deliberately narrow: it records the decision, suspends
+  // that conversation's own binding, and excludes it from member auto-join. It does not
+  // disable the feature globally, delete the project, or affect other conversations.
+  //
+  // Reversal must restore what opting out suspended, otherwise the user is left with no
+  // memory and no explanation — the exact defect this version fixes. The binding is
+  // re-enabled rather than recreated, so its generation (and therefore the official-side
+  // session identity and the local ledger) stays the same.
+  async optOutSession(input){
+   const sessionId=input?.sessionId;
+   if(typeof sessionId!=='string'||!idRE.test(sessionId))throw fail('INVALID_INPUT');
+   if(typeof input?.optOut!=='boolean')throw fail('INVALID_INPUT');
+   const optOut=input.optOut;
+   await api.setMemoryOptOut(sessionId,optOut);
+
+   const active=bindings().find(b=>b.enabled===true&&b.sessionId===sessionId);
+   // The suspended binding this feature created; it carries optedOutAt for that reason.
+   const suspended=bindings().filter(b=>b.sessionId===sessionId&&b.enabled!==true&&b.optedOutAt).sort((a,b)=>String(b.optedOutAt).localeCompare(String(a.optedOutAt)))[0];
+   let restored=null,disconnected=null;
+
+   if(optOut){
+    put('memberExclusions',[...new Set([...(get('memberExclusions')??[]),sessionId])]);
+    if(active){
+     disconnected=saveBinding({...active,enabled:false,disconnectedAt:new Date().toISOString(),optedOutAt:new Date().toISOString()});
+    }
+   }else{
+    put('memberExclusions',(get('memberExclusions')??[]).filter(id=>id!==sessionId));
+    // Nothing else may be active for this conversation: one DSH session has one binding.
+    if(!active&&suspended){
+     const {disconnectedAt,optedOutAt,...rest}=suspended;
+     restored=saveBinding({...rest,enabled:true,reconnectedAt:new Date().toISOString()});
+    }
+   }
+   return {ok:true,sessionId,optedOut:optOut,disconnected:!!disconnected,restored:restored?restored.id:null};
   },
   async mutateBinding(op,input){
    if(input?.bindingGrant!==true)throw fail('USER_ACTION_REQUIRED');
@@ -39,6 +74,8 @@ export async function openStore(dataDir){
    if(op!=='connect'||!idRE.test(input.sessionId)||!safeId(input.agentId)||!safeId(input.teamId)||!safeId(input.userId))throw fail('INVALID_BINDING');
    if(!api.connectorStatus().online)throw fail('CONNECTOR_OFFLINE','请先启动 DSH 连接组件。');
    const s=sessions.find(s=>s.id===input.sessionId&&s.eligible===true);if(!s)throw fail('SESSION_NOT_ELIGIBLE','请在 DSH 中打开可连接的根对话。');
+   // An explicit connect clears this conversation's opt-out: the user changed their mind.
+   put('memoryOptOut',(get('memoryOptOut')??[]).filter(id=>id!==input.sessionId));
    const parent=s.parentSessionId&&bindings().find(b=>b.enabled&&b.sessionId===s.parentSessionId);
    if(parent&&(parent.agentId!==input.agentId||parent.teamId!==input.teamId))throw fail('MEMBER_PROJECT_LOCKED','团队成员应跟随主对话的项目。');
    const previous=bindings().find(b=>b.enabled&&b.sessionId===input.sessionId);
@@ -95,14 +132,16 @@ export async function openStore(dataDir){
     for(let depth=0;depth<8;depth++){
      let added=false;
      for(const s of sessions){
-      if(!s.eligible||!s.parentSessionId||(get('memberExclusions')??[]).includes(s.id)||bindings().some(b=>b.enabled&&b.sessionId===s.id))continue;
+      if(!s.eligible||!s.parentSessionId||(get('memberExclusions')??[]).includes(s.id)||(get('memoryOptOut')??[]).includes(s.parentSessionId)||bindings().some(b=>b.enabled&&b.sessionId===s.id))continue;
       const parent=bindings().find(b=>b.enabled&&b.sessionId===s.parentSessionId);if(!parent)continue;
       saveBinding({id:'bind-'+randomUUID(),generation:randomBytes(16).toString('hex'),sessionId:s.id,title:s.title,memberName:s.memberName,parentSessionId:s.parentSessionId,agentId:parent.agentId,teamId:parent.teamId,userId:parent.userId,enabled:true,parentBindingId:parent.id,createdAt:new Date().toISOString(),status:{phase:'waiting',confirmed:0,pending:false,buckets:[]}});added=true;
      }
      if(!added)break;
     }
    }
-   return {ok:true,bindings:bindings().filter(b=>b.enabled)};
+   // The connector needs the opt-out list to render refusing tools for a root
+   // conversation the user deliberately kept out of project memory.
+   return {ok:true,bindings:bindings().filter(b=>b.enabled),optOut:get('memoryOptOut')??[]};
   },
   async migrateLegacy({runtimeDir}){
    if(get('legacyMigrated'))return;
