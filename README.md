@@ -22,7 +22,7 @@ Repository: https://github.com/DreamPerday/agent-memory-desk (private)
 2. Start the app: `node server.mjs --data-dir ./data --port 8436`, open `http://127.0.0.1:8436`, log in and connect the project.
 3. Register the read-only MCP server locally: `node remote-access/register-local.mjs`.
 4. For other computers, follow `remote-access/docs/easytier.md` and `remote-access/docs/local-clients.md`.
-5. Handing the environment to somebody else: read `docs/handoff-to-someone-else.md` first. Two paths are machine-specific and must be regenerated:
+5. Handing the environment to somebody else: give their machine's agent **`docs/ai-setup-prompt.md`** — one block to paste, six phases with acceptance checks. Then read `docs/handoff-to-someone-else.md`. Two paths are machine-specific and must be regenerated:
    `node remote-access/make-ascii-launcher.mjs --project-dir <theirs>` and
    `node remote-access/set-plugin-path.mjs --project-dir <theirs>`.
 
@@ -52,6 +52,7 @@ Repository: https://github.com/DreamPerday/agent-memory-desk (private)
 | [remote-access/embed-server/README.md](remote-access/embed-server/README.md) | **本地 embedding 服务**：为什么需要、CPU 实测数据、安装与接入、向量回填的两个陷阱 |
 | [docs/knowledge-assets.md](docs/knowledge-assets.md) | **知识库资产分配**：三层存储（hub / core 实体 / 元数据）、正确新建顺序、绑定的全量替换陷阱 |
 | [docs/easytier.md](docs/easytier.md) | 早期中文组网方案（历史参考；实测版本以上表 easytier.md 为准） |
+| [docs/ai-setup-prompt.md](docs/ai-setup-prompt.md) | **给新机器 AI 的提示词**：整段复制粘贴，六个阶段带验收，六条铁律防误操作 |
 | [docs/handoff-to-someone-else.md](docs/handoff-to-someone-else.md) | **给别人配一套**：哪些能带、哪些必须由对方生成、镜像怎么来、三处路径怎么改 |
 | [docs/new-machine-setup.md](docs/new-machine-setup.md) | **新机器从零到可用**：6 个阶段，每步都有命令与可核对的验收标准 |
 | [remote-access/docs/docker-services.md](remote-access/docs/docker-services.md) | **腾讯三个容器的完整定义**：镜像、端口、卷、环境变量、重建步骤、已知坑 |
