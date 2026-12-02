@@ -52,22 +52,72 @@ Test-NetConnection registry-1.docker.io -Port 443 -InformationLevel Quiet
 #   False -> 网络层就不通，配镜像加速器
 ```
 
-国内网络下 Docker Hub 不通是常见情况，在 **Docker Desktop → Settings → Docker Engine**
+国内网络下 Docker Hub 不通是常见情况。在 **Docker Desktop → Settings → Docker Engine**
 里加一个加速器：
 
 ```json
 {
-  "registry-mirrors": ["https://<你的加速器地址>"]
+  "registry-mirrors": ["https://docker.1ms.run"]
 }
 ```
 
-保存后 Docker 会自动重启，再重试 `docker pull`。
+保存后 Docker 自动重启，再重试 `docker pull`。
+
+### 实测：这些镜像确实能拉到
+
+本机反复探测过（每个仓库 3 次，带 `library/hello-world` 作为对照）：
+
+```
+通过 docker.1ms.run：
+  agentmemory/memory-proxy   200  2 platforms   3/3 次
+  agentmemory/memory-core    200  2 platforms   3/3 次
+  agentmemory/memory-hub     200  2 platforms   3/3 次
+  library/hello-world        200 20 platforms   3/3 次   ← 对照组
+```
+
+**三个镜像都是公开的，可以直接拉。** 每个都是双架构（amd64 + arm64）。
+
+> 第一次探测时 `memory-core` 和 `memory-hub` 报超时。重复探测后三次全 200 ——
+> 那是网络抖动，不是镜像的问题。这里记下来，免得别人遇到同样的抖动后误判。
+
+### 加速器怎么选（含一个坑）
+
+| 地址 | 对 `agentmemory/*` 的结果 |
+|---|---|
+| `https://docker.1ms.run` | ✅ 实测 200，可拉 |
+| `https://docker.m.daocloud.io` | ❌ `403 DENIED`，**不要用** |
+| `https://docker.xuanyuan.me` | ⚠️ 清单 307 重定向，未验证可拉 |
+| `https://dockerproxy.net` | ⚠️ 清单 404，不能拉 |
+| `hub-mirror.c.163.com` / `mirror.baidubce.com` / `docker.mirrors.ustc.edu.cn` | ❌ 域名已不存在 |
+| `dockerhub.icu` | ❌ 超时 |
+
+**daocloud 那个坑要特别注意**：它对 `library/*` 正常返回 200，但对 `agentmemory/*`
+返回 `403 DENIED`。这个 403 看起来像“镜像不存在或没权限”，实际是加速器自身的命名空间
+限制，会让人白跑一趟去查镜像是否公开。
+
+### 怎么自己验证一个加速器
+
+**必须带对照组**，否则判断不了失败原因：
+
+```powershell
+# 1. 对照组：必然公开的小镜像。这一步不通 = 加速器本身不可用
+docker pull hello-world
+
+# 2. 目标镜像
+docker pull agentmemory/memory-core:latest
+
+# 3. 判定
+#    1 成功、2 失败 -> 加速器限制了这个命名空间，换加速器
+#    1 失败         -> 加速器不可用，换加速器
+#    两个都成功      -> 可以继续
+```
+
+只看第 2 步的失败信息会误判：`403` 和 `not found` 在加速器后面含义完全不同。
 
 **私有镜像才需要 `docker login`**；这三个是公开的，不需要账号。
 
-> 本机实测：`registry-1.docker.io` 在本机不通（网络层），所以上面这三条 `docker pull`
-> **没有在本机验证成功过**。这个结论来自镜像内 README 的明确声明，不是拉取实测。
-> 你那边网络不同，先试一次最省事。
+> 一键脚本 `docker-services-setup.ps1` 启动时会先检查能否连上 Docker Hub，不通就直接把
+> 上面的加速器配置和排查顺序打印出来，不会等到 `docker run` 才失败。
 
 ### 1.3 三条兜底路线（网络彻底不通时才用）
 

@@ -84,6 +84,39 @@ Write-Step 'Checking Docker'
 if ($LASTEXITCODE -ne 0) { throw 'Docker engine is not reachable. Start Docker Desktop and rerun.' }
 Write-Ok ('engine ' + (& docker version --format '{{.Server.Version}}'))
 
+# --- 0a. Registry reachability ----------------------------------------------
+# The three tdai-* images are the official Tencent open-source releases, published on
+# Docker Hub. Pulling them is the normal path; a failure here is a network condition, not
+# a missing grant, so it is checked up front and reported with the measured workaround.
+Write-Step 'Checking Docker Hub reachability'
+$hubReachable = $false
+try {
+  $tcp = New-Object System.Net.Sockets.TcpClient
+  $iar = $tcp.BeginConnect('registry-1.docker.io', 443, $null, $null)
+  if ($iar.AsyncWaitHandle.WaitOne(5000)) { $tcp.EndConnect($iar); $hubReachable = [bool]$tcp.Connected }
+  $tcp.Close()
+} catch { $hubReachable = $false }
+
+if ($hubReachable) {
+  Write-Ok 'registry-1.docker.io reachable'
+} else {
+  Write-Note 'registry-1.docker.io is NOT reachable from this machine.'
+  Write-Note 'These are public images, so this is the network, not a permission problem.'
+  Write-Note 'Configure a mirror in Docker Desktop -> Settings -> Docker Engine:'
+  Write-Note '  { "registry-mirrors": ["https://docker.1ms.run"] }'
+  Write-Note 'Docker restarts itself after saving; then rerun this script.'
+  Write-Note ''
+  Write-Note 'Measured on 2026-12-02 (3 attempts each, with a control image):'
+  Write-Note '  docker.1ms.run          serves all three agentmemory/* images (200, 2 platforms)'
+  Write-Note '  docker.m.daocloud.io    returns 403 DENIED for agentmemory/* (do not use it here)'
+  Write-Note '  xuanyuan.me / dockerproxy.net / the 163, baidu and ustc mirrors: unusable'
+  Write-Note ''
+  Write-Note 'To test any mirror yourself, always pull a control image first:'
+  Write-Note '  docker pull hello-world                     # must succeed, else the mirror is broken'
+  Write-Note '  docker pull agentmemory/memory-core:latest   # fails only here => namespace restriction'
+  Write-Note 'If no mirror works, docs/docker-services.md section 1.3 lists the fallbacks.'
+}
+
 # --- 0b. Images: verify before touching containers --------------------------
 # The three services cannot be built from this repository. core and proxy ship their own
 # source inside the image, hub does not, so the remedy differs per image. Report it here
@@ -128,7 +161,8 @@ if ($missingImages.Count -gt 0) {
 Images are still missing after a pull attempt.
 These are the official agentmemory/* images from Docker Hub, so this is almost certainly
 the network: check Test-NetConnection registry-1.docker.io -Port 443, and if it is False,
-configure a registry mirror in Docker Desktop -> Settings -> Docker Engine.
+configure a registry mirror in Docker Desktop -> Settings -> Docker Engine. Measured working
+mirror (2026-12-02, verified against all three images): https://docker.1ms.run
 Fallbacks (source build for core/proxy, tar transfer for hub) are in
 remote-access/docs/docker-services.md section 1.3.
 '@

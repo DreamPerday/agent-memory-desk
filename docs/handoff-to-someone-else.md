@@ -56,19 +56,56 @@ Test-NetConnection registry-1.docker.io -Port 443 -InformationLevel Quiet
 ```
 
 `False` 就是 Docker Hub 在你的网络下不可达。配一个加速器即可
-（**Docker Desktop → Settings → Docker Engine**）：
+（**Docker Desktop → Settings → Docker Engine**，保存后 Docker 自动重启）：
 
 ```json
 {
-  "registry-mirrors": ["https://<你的加速器地址>"]
+  "registry-mirrors": ["https://docker.1ms.run"]
 }
 ```
 
-保存后 Docker 自动重启，再重试 `docker pull`。
+#### 实测结论：镜像确实公开，能拉
 
-> **诚实说明**：本机 `registry-1.docker.io` 不通，所以这三条 `docker pull`
-> 没有在本机跑通过。上面“官方发布在 Docker Hub”的结论来自镜像内 README 的明确文字，
-> 不是拉取实测。你那边网络不同，先试一次最快。
+本机反复探测（每仓库 3 次，带对照组）：
+
+```
+docker.1ms.run
+  agentmemory/memory-proxy   200  2 platforms   3/3
+  agentmemory/memory-core    200  2 platforms   3/3
+  agentmemory/memory-hub     200  2 platforms   3/3
+  library/hello-world        200 20 platforms   3/3   ← 对照
+```
+
+三个镜像都是公开的，双架构（amd64 + arm64），可以直接 `docker pull`。
+
+（首次探测时 core/hub 报过超时，重复后全 200 —— 网络抖动，不是镜像问题。）
+
+#### 加速器选择表
+
+| 地址 | 对 `agentmemory/*` |
+|---|---|
+| `https://docker.1ms.run` | ✅ 实测可拉 |
+| `https://docker.m.daocloud.io` | ❌ 403 DENIED，**有坑，别用** |
+| `https://docker.xuanyuan.me` | ⚠️ 307 重定向，未验证 |
+| `https://dockerproxy.net` | ⚠️ 404，不能拉 |
+| `hub-mirror.c.163.com` / `mirror.baidubce.com` / `docker.mirrors.ustc.edu.cn` | ❌ 域名已不存在 |
+| `dockerhub.icu` | ❌ 超时 |
+
+**daocloud 的坑**：它对 `library/*` 返回 200，但对 `agentmemory/*` 返回 `403 DENIED`。
+这个 403 会被误读成“镜像不存在”，实际是加速器的命名空间限制。
+
+#### 自己验证一个加速器（必须带对照组）
+
+```powershell
+docker pull hello-world                  # 对照组：必然公开
+docker pull agentmemory/memory-core:latest
+```
+
+- 对照成功、目标失败 → 加速器限制了这个命名空间，换一个
+- 对照失败 → 加速器本身不可用，换一个
+- 都成功 → 可以继续
+
+只看目标的报错会误判，`403` 和 `not found` 在加速器后面含义完全不同。
 
 ### 3.3 三条兜底路线
 
