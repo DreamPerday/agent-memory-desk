@@ -1,0 +1,14 @@
+{
+  "//": "Copy this file to C:\\md-mcp\\start.mjs (or any ASCII-only folder) and edit the two constants below. The real launcher is shipped here so a new machine can regenerate it without guessing.",
+  "//why": "On Windows, tools that write MCP configuration (for example `codex mcp add`) mangle a non-ASCII project path such as D:\\养猪\\软件编写调试\\memory-desk into mojibake, so the configured command is not found and the server never starts. An ASCII launcher path avoids that entirely; Node handles the UTF-8 project path correctly once it is inside the script.",
+  "//placeholders": "PROJECT_DIR = the folder that CONTAINS memory-desk. Use forward slashes in SERVER and doubled backslashes in DATA_DIR.",
+
+  "PROJECT_DIR": "D:/养猪/软件编写调试",
+  "LAUNCHER_PATH": "C:/md-mcp/start.mjs",
+
+  "//generated": "The two constants are composed as:",
+  "DATA_DIR": "<PROJECT_DIR>/memory-desk/data",
+  "SERVER": "file:///<PROJECT_DIR>/memory-desk/mcp-server.mjs",
+
+  "//then": "Point every client at: <node.exe> <LAUNCHER_PATH>. Set MEMORY_DESK_PROJECT (a bind- id or an agt- id) in the client env, or pass --project <id>, or leave data/mcp-project.txt holding one binding id."
+}
