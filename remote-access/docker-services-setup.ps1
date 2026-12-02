@@ -84,6 +84,50 @@ Write-Step 'Checking Docker'
 if ($LASTEXITCODE -ne 0) { throw 'Docker engine is not reachable. Start Docker Desktop and rerun.' }
 Write-Ok ('engine ' + (& docker version --format '{{.Server.Version}}'))
 
+# --- 0b. Images: verify before touching containers --------------------------
+# The three services cannot be built from this repository. core and proxy ship their own
+# source inside the image, hub does not, so the remedy differs per image. Report it here
+# rather than letting `docker run` fail with a message that hides the cause.
+Write-Step 'Checking images'
+$imageHints = @{
+  'agentmemory/memory-core:latest'  = 'ships /app/src + Dockerfile -> docker pull, or docker cp the source and docker build'
+  'agentmemory/memory-hub:latest'   = 'ships only dist/ -> docker pull, or docker save/load from a machine that has it'
+  'agentmemory/memory-proxy:latest' = 'ships /app/src -> docker pull, or build with the Dockerfile in docs/handoff-to-someone-else.md'
+}
+$missingImages = @()
+foreach ($img in $imageHints.Keys) {
+  & docker image inspect $img 2>$null | Out-Null
+  if ($LASTEXITCODE -eq 0) {
+    Write-Ok "present: $img"
+  } else {
+    $missingImages += $img
+    Write-Note "MISSING: $img"
+    Write-Note "         $($imageHints[$img])"
+  }
+}
+if ($missingImages.Count -gt 0) {
+  Write-Host ''
+  Write-Host 'Trying to pull the missing images...' -ForegroundColor Cyan
+  foreach ($img in $missingImages) {
+    if ($PSCmdlet.ShouldProcess($img, 'docker pull')) {
+      & docker pull $img
+      if ($LASTEXITCODE -ne 0) {
+        Write-Note "pull failed: $img"
+      } else {
+        Write-Ok "pulled: $img"
+      }
+    }
+  }
+  & docker image inspect $missingImages[0] 2>$null | Out-Null
+  if ($LASTEXITCODE -ne 0) {
+    throw @'
+Images are still missing and cannot be pulled here.
+Do not improvise: remote-access/docs/docker-services.md section 1.2 explains, per image,
+whether it can be rebuilt from the source it ships or must be transferred as a tar.
+'@
+  }
+}
+
 # --- 1. Configuration -------------------------------------------------------
 Write-Step "Reading $EnvFile"
 $cfg = Read-EnvFile $EnvFile

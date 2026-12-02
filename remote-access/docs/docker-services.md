@@ -21,22 +21,86 @@ core 的地址在 hub 眼里是 `http://memory-core:8420`，绝不能写成 `127
 
 ## 镜像从哪来
 
-镜像标签是 `agentmemory/*`，**仓库里没有 Dockerfile 能重建它们**。三个选择：
+镜像标签是 `agentmemory/*`。**先试镜像源，拉不到再迁移** —— 这是首选路径，
+因为三个镜像里有两个自带完整源码，根本不需要别人传 tar。
 
-1. **私有 registry**（如果这三个镜像已推到某处）
-2. **`docker save` / `docker load`** 从一台已装好的机器迁移（最可靠，见下文）
-3. **上游项目**：这三个服务属于腾讯 Agent Memory 的部署产物，版本以镜像 `Created`
-   时间（本机为 2026-10-26）为准，不要用「latest」跨大版本混用
-
-先确认能不能拉到，再继续：
+### 1.1 先试直接拉取
 
 ```powershell
 docker pull agentmemory/memory-core:latest
 docker pull agentmemory/memory-hub:latest
 docker pull agentmemory/memory-proxy:latest
+docker images | Select-String agentmemory     # 三个都在就跳过本节剩余部分
 ```
 
-拉不到就走迁移（第 0 步）。
+能否拉到取决于两件事，都要先确认：
+
+```powershell
+# 网络：Docker Hub 是否可达（本机实测为 False，所以本机拉不了，不代表你那里不行）
+Test-NetConnection registry-1.docker.io -Port 443 -InformationLevel Quiet
+
+# 凭据：如果镜像是私有的，先登录
+docker login
+```
+
+### 1.2 拉不到：从镜像里取源码自己构建
+
+**这是本节最重要的事实，实测得出：**
+
+| 镜像 | 自带内容 | 能否自行构建 |
+|---|---|---|
+| `memory-core` | `/app/src` 完整源码、`Dockerfile`、`package-lock.json`<br>包名 `@tencentdb-agent-memory/memory-tencentdb-v2@1.0.2-beta.1` | ✅ 可以 |
+| `memory-proxy` | `/app/src` 完整源码、`package-lock.json`<br>包名 `context-proxy@0.1.0` | ✅ 可以（需自备 Dockerfile，见下） |
+| `memory-hub` | 只有 `/app/knowledge/dist` 与 `/app/panel/dist`（**已编译产物，无源码**）<br>包名 `@tencentdb-agent-memory/knowledge-service@0.1.0`、`team-memory-control@0.1.0` | ❌ 只能整镜像迁移 |
+
+所以最省事的组合是：
+
+- **core 和 proxy**：让对方从一台已装好的机器导出源码，自己 `docker build`
+- **hub**：只能 `docker save` / `docker load`（它没有源码）
+
+导源码（在一台已装好的机器上）：
+
+```powershell
+# core：镜像里就带 Dockerfile，直接可用
+docker cp agentmemory/memory-core:/app  .\src\memory-core
+
+# proxy：带源码但没有 Dockerfile，对方要自己写一个（模板见 1.3）
+docker cp agentmemory/memory-proxy:/app .\src\memory-proxy
+```
+
+打包时**排除 node_modules**（它在镜像里是装好的，但几十万文件，压出来反而更大）：
+
+```powershell
+# 用 tar 更省事，能直接排除
+docker cp agentmemory/memory-core:/app .\src\memory-core
+Remove-Item .\src\memory-core\node_modules -Recurse -Force
+Compress-Archive .\src\memory-core  memory-core-src.zip
+```
+
+### 1.3 proxy 的 Dockerfile（镜像里没有，这是可用的模板）
+
+```dockerfile
+# syntax=docker/dockerfile:1
+FROM node:22-slim
+WORKDIR /app
+COPY package.json package-lock.json ./
+RUN npm ci --omit=dev
+COPY src ./src
+ENV NODE_ENV=production
+EXPOSE 8096
+ENTRYPOINT ["/usr/bin/tini","--","node","--import","tsx/esm","src/index.ts"]
+```
+
+`tini` 需要额外安装（`apt-get install -y tini`）；不装就去掉 ENTRYPOINT 里的
+`/usr/bin/tini --`，直接用 `node`。
+
+### 1.4 拉不到也导不出：整镜像迁移
+
+三个镜像合计约 2.4 GB（core 1.34 + hub 2.03 + proxy 1.04），GitHub 放不下，
+走网盘或直传。见第 0 步。
+
+**版本要对齐**：三个镜像来自同一批次（本机 `Created` 为 2026-10-26）。
+只换其中一个容易因协议不匹配起不来，迁移时三个一起换。
 
 ## 第 0 步（可选）：从已有机器导入镜像
 
