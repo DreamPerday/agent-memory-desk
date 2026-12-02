@@ -28,3 +28,6 @@ o.txt
 # local config backups
 *.bak-*
 *.bak
+
+# Local service secrets for docker-services-setup.ps1 (never commit real values)
+docker-services.env
