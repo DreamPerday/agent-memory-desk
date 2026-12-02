@@ -26,44 +26,84 @@
 
 第 6 项是最容易卡住的，因为仓库里没有能重建它们的 Dockerfile。
 
-## 三、镜像怎么来（先自己拉，拉不到再要 tar）
+## 三、镜像怎么来：官方开源，直接 pull
 
-**第一步永远是先试镜像源**，因为其中两个镜像自带完整源码，根本不需要别人传文件。
+三个 `agentmemory/memory-*` 是**腾讯官方开源的镜像**，发布在 Docker Hub。
+不是私有交付物，也不需要谁给你传 tar。
 
-### 3.1 直接拉
+依据是镜像自己的 README（`agentmemory/memory-hub` 里的 `/app/README.md`）：
+
+> 镜像发布在 Docker Hub：`agentmemory/memory-hub`（推荐拉取 `latest`）
+
+同一份 README 还记录了源码树结构、构建脚本和发布 tag 约定，是公开项目的常规形态。
+
+### 3.1 三行命令
 
 ```powershell
 docker pull agentmemory/memory-core:latest
 docker pull agentmemory/memory-hub:latest
 docker pull agentmemory/memory-proxy:latest
+
+docker images | Select-String agentmemory     # 三个都在就可以继续
 ```
 
-拉不动时先分辨是网络还是权限：
+公开镜像**不需要 `docker login`**。
+
+### 3.2 拉不动：基本是网络问题
 
 ```powershell
-Test-NetConnection registry-1.docker.io -Port 443 -InformationLevel Quiet   # False = 网络不通
-docker login                                                               # 私有镜像需要登录
+Test-NetConnection registry-1.docker.io -Port 443 -InformationLevel Quiet
 ```
 
-国内网络常见情况是 Docker Hub 不通，此时配一个镜像加速器再拉：
+`False` 就是 Docker Hub 在你的网络下不可达。配一个加速器即可
+（**Docker Desktop → Settings → Docker Engine**）：
 
 ```json
-// Docker Desktop -> Settings -> Docker Engine
-{ "registry-mirrors": ["https://<你的加速器地址>"] }
+{
+  "registry-mirrors": ["https://<你的加速器地址>"]
+}
 ```
 
-### 3.2 三个镜像的实际构成（实测，逐个 `docker run` 查过）
+保存后 Docker 自动重启，再重试 `docker pull`。
 
-| 镜像 | 自带内容 | 无 registry 时怎么办 |
+> **诚实说明**：本机 `registry-1.docker.io` 不通，所以这三条 `docker pull`
+> 没有在本机跑通过。上面“官方发布在 Docker Hub”的结论来自镜像内 README 的明确文字，
+> 不是拉取实测。你那边网络不同，先试一次最快。
+
+### 3.3 三条兜底路线
+
+网络彻底不通、加速器也不行时才用。按省力排序：
+
+| 路线 | 能解决 | 代价 |
 |---|---|---|
-| `memory-core` | `/app/src` 完整源码 + `Dockerfile` + `package-lock.json`<br>`@tencentdb-agent-memory/memory-tencentdb-v2@1.0.2-beta.1` | ✅ 导源码，`docker build` |
-| `memory-proxy` | `/app/src` 完整源码 + `package-lock.json`<br>`context-proxy@0.1.0` | ✅ 导源码，自备 Dockerfile（模板见下） |
-| `memory-hub` | 只有 `/app/knowledge/dist`、`/app/panel/dist`（**编译产物，无源码**）<br>`knowledge-service@0.1.0`、`team-memory-control@0.1.0` | ❌ 只能整镜像迁移 |
+| 换网络 / 加速器 | 只是 Docker Hub 被墙 | 无 |
+| 整镜像 `docker save` | 完全断网 | 三个 tar 约 2.4 GB |
+| 从镜像取源码 build | 只有 core、proxy 可行 | 需要构建环境 |
 
-**结论**：core 和 proxy 可以从源码重建，hub 不行。所以最省的组合是
-「两个源码包 + 一个 tar」，比三个 tar（2.4 GB）小得多。
+#### 兜底 A：整镜像迁移
 
-### 3.3 从镜像取源码（在一台已装好的机器上）
+给出方：
+
+```powershell
+docker save agentmemory/memory-core:latest  -o memory-core.tar
+docker save agentmemory/memory-hub:latest   -o memory-hub.tar
+docker save agentmemory/memory-proxy:latest -o memory-proxy.tar
+```
+
+接收方：`docker load -i <每个文件>`，然后 `docker images | Select-String agentmemory` 确认。
+
+**镜像导出不含数据**，load 完是三个空服务 —— 这正是新环境要的。
+**版本要一起换**：三个镜像同批构建（本机 `Created` 为 2026-10-26），单换一个易因协议不匹配起不来。
+
+#### 兜底 B：从镜像取源码自己 build
+
+逐个 `docker run` 查过，三个镜像的构成不同：
+
+| 镜像 | 自带内容 | 能否构建 |
+|---|---|---|
+| `memory-core` | `/app/src` 完整源码 + `Dockerfile` + lockfile | ✅ |
+| `memory-proxy` | `/app/src` 完整源码 + lockfile，**无 Dockerfile** | ✅（自备见下） |
+| `memory-hub` | 只有 `dist/`（编译产物） | ❌ 只能整镜像迁移 |
 
 ```powershell
 docker cp agentmemory/memory-core:/app  .\src\memory-core
@@ -75,15 +115,7 @@ Compress-Archive .\src\memory-core  memory-core-src.zip
 Compress-Archive .\src\memory-proxy memory-proxy-src.zip
 ```
 
-对方收到后：
-
-```powershell
-Expand-Archive memory-core-src.zip -DestinationPath .\memory-core
-cd .\memory-core
-docker build -t agentmemory/memory-core:latest .
-```
-
-proxy 需要自己写 Dockerfile（镜像里没带），用这个：
+proxy 的 Dockerfile（镜像里没带）：
 
 ```dockerfile
 FROM node:22-slim
@@ -97,31 +129,35 @@ EXPOSE 8096
 ENTRYPOINT ["/usr/bin/tini","--","node","--import","tsx/esm","src/index.ts"]
 ```
 
-### 3.4 hub 只能整镜像迁移
+#### 兜底 C：从上游源码构建
 
-```powershell
-# 给出方
-docker save agentmemory/memory-hub:latest -o memory-hub.tar
+官方 README 记载：源码树为 `memory-tencentdb/`（`MemoryPanel/`、`MemoryKnowledge/`、
+`deploy/panel-knowledge-combined/`），本地构建：
 
-# 接收方
-docker load -i memory-hub.tar
-docker images | Select-String memory-hub
+```bash
+cd deploy/panel-knowledge-combined
+IMAGE_TAG=1.0.0-beta.1 ./build.sh
 ```
 
-### 3.5 全都要 tar 的情况
+需要上游源码仓库访问权。**镜像内没有记录仓库 URL**，所以这条路只在你能拿到上游代码时成立。
 
-```powershell
-docker save agentmemory/memory-core:latest  -o memory-core.tar
-docker save agentmemory/memory-hub:latest   -o memory-hub.tar
-docker save agentmemory/memory-proxy:latest -o memory-proxy.tar
-```
+---
 
-合计约 2.4 GB，需要网盘。接收方 `docker load -i <每个文件>`。
+### 3.4 你的改动范围（重要）
 
-**注意**：镜像导出**不含数据**。load 完是三个空服务，这正是我们要的效果。
+对方需要知道的边界：**这套环境里哪些是腾讯官方、哪些是定制。**
 
-**版本必须对齐**：三个镜像来自同一批次（本机 `Created` 为 2026-10-26）。
-只换其中一个容易因协议不匹配起不来，要换就三个一起换。
+| 部分 | 来源 | 说明 |
+|---|---|---|
+| 三个 `agentmemory/*` 镜像 | **腾讯官方** | 直接用，不需要改 |
+| `official-panel/` | 腾讯官方前端源码（fork） | 定制了 UI |
+| `server.mjs` / `store.mjs` / `backend.mjs` | 自研 | Memory Desk 应用本体 |
+| `mcp-server.mjs` | 自研 | 只读 MCP 端点 |
+| `full-connector/` | 自研 | DSH 插件，会话级项目绑定 |
+| `auto-wiki*.mjs` | 自研 | 自动 Wiki 生成 |
+
+**定制集中在连接层，腾讯服务本身没改。** 所以对方拉官方镜像就能起服务，
+定制部分从 GitHub 拿，两边不冲突。
 
 ## 四、对方要执行的步骤
 

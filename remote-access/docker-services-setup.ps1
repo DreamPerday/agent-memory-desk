@@ -89,10 +89,14 @@ Write-Ok ('engine ' + (& docker version --format '{{.Server.Version}}'))
 # source inside the image, hub does not, so the remedy differs per image. Report it here
 # rather than letting `docker run` fail with a message that hides the cause.
 Write-Step 'Checking images'
+# These are the official Tencent open-source images, published on Docker Hub (stated in
+# the hub image's own /app/README.md). Pulling is the normal path; a failure is almost
+# always the network, not a missing grant. The hints below reflect what each image ships,
+# so a fallback can be chosen without guessing.
 $imageHints = @{
-  'agentmemory/memory-core:latest'  = 'ships /app/src + Dockerfile -> docker pull, or docker cp the source and docker build'
-  'agentmemory/memory-hub:latest'   = 'ships only dist/ -> docker pull, or docker save/load from a machine that has it'
-  'agentmemory/memory-proxy:latest' = 'ships /app/src -> docker pull, or build with the Dockerfile in docs/handoff-to-someone-else.md'
+  'agentmemory/memory-core:latest'  = 'official image -> docker pull; fallback: it ships /app/src + Dockerfile, so it can also be built'
+  'agentmemory/memory-hub:latest'   = 'official image -> docker pull; fallback: it ships only dist/, so transfer the image as a tar'
+  'agentmemory/memory-proxy:latest' = 'official image -> docker pull; fallback: it ships /app/src, build with the Dockerfile in docs/handoff-to-someone-else.md'
 }
 $missingImages = @()
 foreach ($img in $imageHints.Keys) {
@@ -121,9 +125,12 @@ if ($missingImages.Count -gt 0) {
   & docker image inspect $missingImages[0] 2>$null | Out-Null
   if ($LASTEXITCODE -ne 0) {
     throw @'
-Images are still missing and cannot be pulled here.
-Do not improvise: remote-access/docs/docker-services.md section 1.2 explains, per image,
-whether it can be rebuilt from the source it ships or must be transferred as a tar.
+Images are still missing after a pull attempt.
+These are the official agentmemory/* images from Docker Hub, so this is almost certainly
+the network: check Test-NetConnection registry-1.docker.io -Port 443, and if it is False,
+configure a registry mirror in Docker Desktop -> Settings -> Docker Engine.
+Fallbacks (source build for core/proxy, tar transfer for hub) are in
+remote-access/docs/docker-services.md section 1.3.
 '@
   }
 }

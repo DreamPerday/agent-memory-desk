@@ -18,7 +18,7 @@ Repository: https://github.com/DreamPerday/agent-memory-desk (private)
 
 ## First run on a new computer
 
-1. Install Node.js 24, then bring up the three Tencent services. Do not improvise the containers: follow [remote-access/docs/docker-services.md](remote-access/docs/docker-services.md), or run `pwsh -File remote-access/docker-services-setup.ps1` after filling `docker-services.env`. Only an empty data directory is versioned; credentials and databases stay local.
+1. Install Node.js 24, then pull the three Tencent services — they are official open-source images published on Docker Hub as `agentmemory/memory-core`, `agentmemory/memory-hub` and `agentmemory/memory-proxy`. Do not improvise the container parameters: follow [remote-access/docs/docker-services.md](remote-access/docs/docker-services.md), or run `pwsh -File remote-access/docker-services-setup.ps1` after filling `docker-services.env`. Only an empty data directory is versioned; credentials and databases stay local.
 2. Start the app: `node server.mjs --data-dir ./data --port 8436`, open `http://127.0.0.1:8436`, log in and connect the project.
 3. Register the read-only MCP server locally: `node remote-access/register-local.mjs`.
 4. For other computers, follow `remote-access/docs/easytier.md` and `remote-access/docs/local-clients.md`.

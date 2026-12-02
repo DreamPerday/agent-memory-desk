@@ -21,67 +21,122 @@ core 的地址在 hub 眼里是 `http://memory-core:8420`，绝不能写成 `127
 
 ## 镜像从哪来
 
-镜像标签是 `agentmemory/*`。**先试镜像源，拉不到再迁移** —— 这是首选路径，
-因为三个镜像里有两个自带完整源码，根本不需要别人传 tar。
+**三个镜像都是腾讯官方开源的，直接 `docker pull`。** 这是官方路径，不是变通。
 
-### 1.1 先试直接拉取
+依据在镜像内部 —— `agentmemory/memory-hub` 的 `/app/README.md` 原文写着：
+
+> 镜像发布在 Docker Hub：`agentmemory/memory-hub`（推荐拉取 `latest`）
+
+同一份 README 还给出了源码树布局（`memory-tencentdb/` 下的 `MemoryPanel/`、
+`MemoryKnowledge/`、`deploy/panel-knowledge-combined/`）和官方发布 tag 约定
+（`1.0.0-beta.N` 钉死版本、`beta` 浮动、`latest` 留给正式稳定版）。
+这些是公开开源项目的常规做法。
+
+### 1.1 拉取
 
 ```powershell
 docker pull agentmemory/memory-core:latest
 docker pull agentmemory/memory-hub:latest
 docker pull agentmemory/memory-proxy:latest
-docker images | Select-String agentmemory     # 三个都在就跳过本节剩余部分
+
+docker images | Select-String agentmemory     # 三个都在，就可以跳到第 1 步
 ```
 
-能否拉到取决于两件事，都要先确认：
+### 1.2 拉不动怎么办：先分辨是网络还是凭据
+
+镜像既然是公开的，拉取失败几乎都是**网络**问题。
 
 ```powershell
-# 网络：Docker Hub 是否可达（本机实测为 False，所以本机拉不了，不代表你那里不行）
 Test-NetConnection registry-1.docker.io -Port 443 -InformationLevel Quiet
-
-# 凭据：如果镜像是私有的，先登录
-docker login
+#   True  -> 网络通；失败就是别的原因，看下面的报错原文
+#   False -> 网络层就不通，配镜像加速器
 ```
 
-### 1.2 拉不到：从镜像里取源码自己构建
+国内网络下 Docker Hub 不通是常见情况，在 **Docker Desktop → Settings → Docker Engine**
+里加一个加速器：
 
-**这是本节最重要的事实，实测得出：**
+```json
+{
+  "registry-mirrors": ["https://<你的加速器地址>"]
+}
+```
+
+保存后 Docker 会自动重启，再重试 `docker pull`。
+
+**私有镜像才需要 `docker login`**；这三个是公开的，不需要账号。
+
+> 本机实测：`registry-1.docker.io` 在本机不通（网络层），所以上面这三条 `docker pull`
+> **没有在本机验证成功过**。这个结论来自镜像内 README 的明确声明，不是拉取实测。
+> 你那边网络不同，先试一次最省事。
+
+### 1.3 三条兜底路线（网络彻底不通时才用）
+
+按省力程度排序，都不如直接 pull：
+
+| 路线 | 适用 | 代价 |
+|---|---|---|
+| 镜像加速器 / 换网络 | 只是 Docker Hub 被墙 | 无 |
+| 从已装好的机器 `docker save` | 完全断网 | 三个 tar 共约 2.4 GB |
+| 从镜像里取源码自己 build | 只有 core/proxy 可行 | 需要构建环境 |
+
+#### 兜底 A：整镜像迁移
+
+给出方：
+
+```powershell
+docker save agentmemory/memory-core:latest  -o memory-core.tar
+docker save agentmemory/memory-hub:latest   -o memory-hub.tar
+docker save agentmemory/memory-proxy:latest -o memory-proxy.tar
+```
+
+接收方：
+
+```powershell
+docker load -i memory-core.tar
+docker load -i memory-hub.tar
+docker load -i memory-proxy.tar
+```
+
+**镜像导出不含数据**：load 完是三个空服务，这正是新环境需要的。
+
+**版本要对齐**：三个镜像来自同一批次（本机 `Created` 为 2026-10-26）。
+只换其中一个容易因协议不匹配起不来，要换就三个一起换。
+
+#### 兜底 B：从镜像取源码自己构建
+
+只有 core 和 proxy 可行，hub 不行 —— 逐个 `docker run` 检查过：
 
 | 镜像 | 自带内容 | 能否自行构建 |
 |---|---|---|
-| `memory-core` | `/app/src` 完整源码、`Dockerfile`、`package-lock.json`<br>包名 `@tencentdb-agent-memory/memory-tencentdb-v2@1.0.2-beta.1` | ✅ 可以 |
-| `memory-proxy` | `/app/src` 完整源码、`package-lock.json`<br>包名 `context-proxy@0.1.0` | ✅ 可以（需自备 Dockerfile，见下） |
-| `memory-hub` | 只有 `/app/knowledge/dist` 与 `/app/panel/dist`（**已编译产物，无源码**）<br>包名 `@tencentdb-agent-memory/knowledge-service@0.1.0`、`team-memory-control@0.1.0` | ❌ 只能整镜像迁移 |
+| `memory-core` | `/app/src` 完整源码、`Dockerfile`、`package-lock.json` | ✅ |
+| `memory-proxy` | `/app/src` 完整源码、`package-lock.json`，**无 Dockerfile** | ✅（需自备，见下） |
+| `memory-hub` | 只有 `/app/knowledge/dist`、`/app/panel/dist`（编译产物） | ❌ |
 
-所以最省事的组合是：
-
-- **core 和 proxy**：让对方从一台已装好的机器导出源码，自己 `docker build`
-- **hub**：只能 `docker save` / `docker load`（它没有源码）
-
-导源码（在一台已装好的机器上）：
+在一台已装好的机器上：
 
 ```powershell
-# core：镜像里就带 Dockerfile，直接可用
 docker cp agentmemory/memory-core:/app  .\src\memory-core
-
-# proxy：带源码但没有 Dockerfile，对方要自己写一个（模板见 1.3）
 docker cp agentmemory/memory-proxy:/app .\src\memory-proxy
+foreach ($d in '.\src\memory-core', '.\src\memory-proxy') {
+  Remove-Item "$d\node_modules" -Recurse -Force -ErrorAction SilentlyContinue
+}
+Compress-Archive .\src\memory-core  memory-core-src.zip
+Compress-Archive .\src\memory-proxy memory-proxy-src.zip
 ```
 
-打包时**排除 node_modules**（它在镜像里是装好的，但几十万文件，压出来反而更大）：
+接收方：
 
 ```powershell
-# 用 tar 更省事，能直接排除
-docker cp agentmemory/memory-core:/app .\src\memory-core
-Remove-Item .\src\memory-core\node_modules -Recurse -Force
-Compress-Archive .\src\memory-core  memory-core-src.zip
+Expand-Archive memory-core-src.zip -DestinationPath .\memory-core
+cd .\memory-core
+docker build -t agentmemory/memory-core:latest .
 ```
 
-### 1.3 proxy 的 Dockerfile（镜像里没有，这是可用的模板）
+proxy 的镜像里没带 Dockerfile，用这一份：
 
 ```dockerfile
-# syntax=docker/dockerfile:1
 FROM node:22-slim
+RUN apt-get update && apt-get install -y --no-install-recommends tini && rm -rf /var/lib/apt/lists/*
 WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci --omit=dev
@@ -91,36 +146,18 @@ EXPOSE 8096
 ENTRYPOINT ["/usr/bin/tini","--","node","--import","tsx/esm","src/index.ts"]
 ```
 
-`tini` 需要额外安装（`apt-get install -y tini`）；不装就去掉 ENTRYPOINT 里的
-`/usr/bin/tini --`，直接用 `node`。
+#### 兜底 C：从上游源码构建
 
-### 1.4 拉不到也导不出：整镜像迁移
+官方 README 记载源码树为 `memory-tencentdb/`（含 `MemoryPanel/`、`MemoryKnowledge/`、
+`deploy/panel-knowledge-combined/`），本地构建入口是：
 
-三个镜像合计约 2.4 GB（core 1.34 + hub 2.03 + proxy 1.04），GitHub 放不下，
-走网盘或直传。见第 0 步。
-
-**版本要对齐**：三个镜像来自同一批次（本机 `Created` 为 2026-10-26）。
-只换其中一个容易因协议不匹配起不来，迁移时三个一起换。
-
-## 第 0 步（可选）：从已有机器导入镜像
-
-在一台**已经跑着**的机器上：
-
-```powershell
-docker save agentmemory/memory-core:latest  -o memory-core.tar
-docker save agentmemory/memory-hub:latest   -o memory-hub.tar
-docker save agentmemory/memory-proxy:latest -o memory-proxy.tar
+```bash
+cd deploy/panel-knowledge-combined
+IMAGE_TAG=1.0.0-beta.1 ./build.sh
 ```
 
-拷到新机器后：
-
-```powershell
-docker load -i memory-core.tar
-docker load -i memory-hub.tar
-docker load -i memory-proxy.tar
-```
-
-数据也一样迁移（会丢历史就别做，见文末「迁移还是重建」）。
+这条路需要拿到上游源码仓库。**镜像内没有记录仓库 URL**，所以这一条只在你有上游访问权时成立 ——
+不确定就先走 1.1 的 `docker pull`。
 
 ## 第 1 步：准备两个配置文件
 
