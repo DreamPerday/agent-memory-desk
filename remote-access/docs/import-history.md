@@ -14,7 +14,26 @@ const existing = await storage.readFile(key);
 if (existing === null) return errorEnvelope(404, `Scenario file not found: ${path}`, requestId);
 ```
 
-`/scenario/write` **只更新已存在的场景文件，不支持新建**。新建 agent 的场景数为 0，因此任何“把历史写成新场景文件”的尝试都会得到 404，经适配器后表现为 `OFFICIAL_HTTP`。这不是服务故障，重试不会成功。
+`/scenario/write` **只更新已存在的场景文件，不支持新建**。新建 agent 的场景数为 0，因此任何“把历史写成新场景文件”的尝试都会得到 404。适配器从 2026-12-30 起把官方 HTTP 404 映射为 `OFFICIAL_NOT_FOUND`（此前一律是 `OFFICIAL_HTTP`），两者都表示目标场景不存在，不是服务故障，重试不会成功。
+
+### 场景路径的两种写法（2026-12-30 实测）
+
+官方 gateway 的写、删、读、列表都会在传入的 `path` / `path_prefix` 前拼上 `scene_blocks/`。
+`scenario_ls` 返回的 path 不带这个前缀（例如 `训练巡检-认证与自动汇总.md`），而 L3 画像正文里
+可能写成 `scene_blocks/训练巡检-认证与自动汇总.md`。若把带前缀的写法直接传给 gateway，
+会被拼成 `scene_blocks/scene_blocks/...`：
+
+- `scenario_read` 对不存在的键仍返回 HTTP 200，但 `content` 是 `null`（不是报错）；
+- `scenario_write` 遇到不存在文件返回 404，适配器旧版显示成 `OFFICIAL_HTTP`。
+
+`official-core.mjs` 现在会在发请求前去掉**一个或多个**开头的 `scene_blocks/`，再做原有的路径安全校验；
+因此两种写法都能更新已存在的场景。**这不会让 `scenario_write` 能创建新文件**：
+目标本身不存在时仍然是 `OFFICIAL_NOT_FOUND`。要确认目标是否存在，先 `scenario_ls`；
+读回后 `content:null` 就表示该场景不存在。
+
+2026-12-30 的 `OFFICIAL_HTTP` 报告即属此类：本轮实际场景列表 14 个，尝试写的
+`scene_blocks/训练命名规范-日期模型样本.md`（去掉前缀后也不存在）与 `scene_blocks/_probe.md`
+都不在列表中，三次官方请求均记录为 HTTP 404。读路径成功不代表写接口坏了。
 
 注意生成的 schema 注释里写着“新建文件初始版本 v1”，与实现不一致——以**实现**为准。
 

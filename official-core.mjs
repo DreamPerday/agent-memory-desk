@@ -15,6 +15,7 @@ const MESSAGES = Object.freeze({
   CREDENTIAL: 'Official core credential is unavailable.',
   TRANSPORT: 'Official core transport failed.',
   HTTP: 'Official core HTTP request failed.',
+  NOT_FOUND: 'Official core resource was not found.',
   UPSTREAM: 'Official core operation failed.',
   RESPONSE: 'Invalid official core response.',
   TOO_LARGE: 'Official core payload exceeds the size limit.',
@@ -182,6 +183,23 @@ function boundedJSON(value) {
 }
 function safeError(error) { return error instanceof OfficialCoreError ? error : new OfficialCoreError('TRANSPORT'); }
 
+// Official scenario storage is rooted at scene_blocks/. The gateway prepends that directory
+// to every path, while scenario_ls returns paths relative to it. A model copying the
+// "scene_blocks/..." form it sees in persona text would otherwise address
+// scene_blocks/scene_blocks/... — reads answered null and writes returned HTTP 404.
+// Accept both spellings here; validation still runs on the normalized value.
+const SCENE_PATH_OPERATIONS = new Set(['scenario_ls', 'scenario_read', 'scenario_write', 'scenario_rm', 'scenario_count']);
+function normalizeSceneInput(operation, input) {
+  if (!SCENE_PATH_OPERATIONS.has(operation)) return;
+  const strip = value => {
+    let path = value;
+    while (path.startsWith('scene_blocks/')) path = path.slice('scene_blocks/'.length);
+    return path;
+  };
+  if (typeof input.path === 'string') input.path = strip(input.path);
+  if (typeof input.path_prefix === 'string') input.path_prefix = strip(input.path_prefix);
+}
+
 export function createOfficialCore({ baseURL, panelURL, tenant, sessionId, getCredential,
   fetch: fetchImpl = globalThis.fetch, serviceId = 'default', check = () => true } = {}) {
   const base = endpoint(baseURL);
@@ -241,7 +259,7 @@ export function createOfficialCore({ baseURL, panelURL, tenant, sessionId, getCr
         method: 'POST', headers, body: payload, redirect: 'error', signal: controller.signal,
       }));
       signalCheck(signal);
-      if (!response?.ok) fail('HTTP');
+      if (!response?.ok) fail(response?.status === 404 ? 'NOT_FOUND' : 'HTTP');
       const length = response.headers?.get('content-length');
       if (length && /^\d+$/.test(length) && Number(length) > MAX_BYTES) fail('TOO_LARGE');
       if (!response.body?.getReader) fail('RESPONSE');
@@ -515,6 +533,7 @@ export function createOfficialCore({ baseURL, panelURL, tenant, sessionId, getCr
       def = definitions[operation];
       if (def.hostOnly) fail('FORBIDDEN');
       input = copyInput(input);
+      normalizeSceneInput(operation, input);
       if (!def.validate(input)) fail('INVALID_INPUT');
       boundedJSON(input);
       await project(signal);

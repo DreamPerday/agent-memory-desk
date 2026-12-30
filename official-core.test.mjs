@@ -478,3 +478,34 @@ test('revoked project closure and aborted requests cannot return self or borrowe
   const other = borrowedFixture(1), ctl = new AbortController(); ctl.abort();
   await assert.rejects(other.core.project_recall({ query: 'fixture' }, ctl.signal), e => e.code === 'ABORTED');
 });
+
+test('scenario paths accept the scene_blocks prefix shown in persona text and send the relative path core expects', async () => {
+  const calls = [];
+  const core = makeCore(baseFetch(calls));
+  const rel = '训练巡检-认证与自动汇总.md';
+  await core.request('scenario_read', { path: `scene_blocks/${rel}` });
+  await core.request('scenario_write', { path: `scene_blocks/${rel}`, content: 'updated', summary: 's' });
+  await core.request('scenario_rm', { path: 'scene_blocks/old.md' });
+  await core.request('scenario_ls', { path_prefix: 'scene_blocks/' });
+  const scene = calls.filter(c => c.path.startsWith('/v3/scenario/'));
+  assert.deepEqual(scene.map(c => c.path), [
+    '/v3/scenario/read', '/v3/scenario/write', '/v3/scenario/rm', '/v3/scenario/ls',
+  ]);
+  assert.equal(scene[0].body.path, rel);
+  assert.equal(scene[1].body.path, rel);
+  assert.equal(scene[1].body.content, 'updated');
+  assert.equal(scene[2].body.path, 'old.md');
+  assert.equal(scene[3].body.path_prefix, '');
+
+  calls.length = 0;
+  await core.request('scenario_read', { path: 'plain.md' });
+  assert.equal(calls.find(c => c.path === '/v3/scenario/read').body.path, 'plain.md');
+  await assert.rejects(() => core.request('scenario_read', { path: 'scene_blocks/../secret.md' }), e => e.code === 'INVALID_INPUT');
+});
+
+test('an official HTTP 404 is reported as NOT_FOUND instead of a generic HTTP failure', async () => {
+  const core = makeCore(baseFetch([], url => new URL(url).pathname === '/v3/scenario/write'
+    ? new Response(JSON.stringify({ code: 404, message: 'Scenario file not found: missing.md' }), { status: 404, headers: { 'content-type': 'application/json' } })
+    : undefined));
+  await assert.rejects(() => core.request('scenario_write', { path: 'missing.md', content: 'x' }), e => e instanceof OfficialCoreError && e.code === 'NOT_FOUND');
+});
