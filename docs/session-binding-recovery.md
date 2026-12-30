@@ -83,8 +83,8 @@ L1 **196 条**、Skills **170 条**，更新时间进入 2026-12-30T12:17Z，说
 在官方 `l0_conversations` 与当日官方 `conversations/*.jsonl` 中都不存在，
 最近一条官方记录停在 2026-11-24T08:52:45.653Z，而这两条写入时间是 09:11。
 因此先原样备份账本（`data/ledger-backups/9447b333…-20261230-before-verified-retry.sqlite`，
-SHA256 `24f46dd41f4e10e6041b0d113c5851795f36e908c0d60332d21030e2b3209766`，
-`integrity_check=ok`），只在备份后把这两条 `unknown` 改回 `queued` 各重试一次，
+`integrity_check=ok`；完整 SHA256 与逐行变更记在同目录的 `…before-verified-retry.json`，
+摘要以 `24f46dd41f4e` 开头），只在备份后把这两条 `unknown` 改回 `queued` 各重试一次，
 其余状态未动。这是**一次有外部证据的人工恢复**，不是连接器会自动重试 `unknown`：
 没有“官方确实没收到”的证据时仍禁止重发 `UNKNOWN` / `SKILL_UNKNOWN`。
 
