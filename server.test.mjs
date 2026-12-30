@@ -69,7 +69,7 @@ test('project members inherit one project without creating per-member memory ass
 test('new conversations can inspect project state using only the private connector capability',async()=>fixture(async app=>{
  app.store.poll({connectorId:'dsh-local',sessions:[{id:'session-new-conversation',title:'New',eligible:true,live:true}],statuses:[]});
  const result=await post(app,'/bridge/projects',{sessionId:'session-new-conversation',action:'status'},{authorization:'Bearer '+app.store.bridgeToken});
- assert.deepEqual((await result.json()).result,{ok:true,binding:null});
+ assert.deepEqual((await result.json()).result,{ok:true,binding:null,optedOut:false});
  const forged=await post(app,'/bridge/projects',{sessionId:'session-unreported',action:'status'},{authorization:'Bearer '+app.store.bridgeToken});assert.equal(forged.status,400);
 }));
 

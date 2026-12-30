@@ -56,6 +56,7 @@ Repository: https://github.com/DreamPerday/agent-memory-desk (private)
 | [docs/handoff-to-someone-else.md](docs/handoff-to-someone-else.md) | **给别人配一套**：哪些能带、哪些必须由对方生成、镜像怎么来、三处路径怎么改 |
 | [docs/new-machine-setup.md](docs/new-machine-setup.md) | **新机器从零到可用**：6 个阶段，每步都有命令与可核对的验收标准 |
 | [remote-access/docs/docker-services.md](remote-access/docs/docker-services.md) | **腾讯三个容器的完整定义**：镜像、端口、卷、环境变量、重建步骤、已知坑 |
+| [docs/session-binding-recovery.md](docs/session-binding-recovery.md) | **会话绑定卡住**：waiting / CAPACITY / UNKNOWN 的真实根因、重新锚定步骤、团队边界 |
 | [docs/recovery-playbook.md](docs/recovery-playbook.md) | **配置丢失后的恢复手册**：令牌重建、user-key 提取、面板构建、git 代理、embedding 服务、验收清单 |
 | [FEATURES.md](FEATURES.md) | 功能清单与当前启用状态 |
 | [README-APP.md](README-APP.md) | 应用本身的运行与配置 |
