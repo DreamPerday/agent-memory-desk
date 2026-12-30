@@ -42,22 +42,51 @@ binding，不新建 generation）。
 
 ### 3. `attention` + `error=CAPACITY`：连接器本地回放超限，不是腾讯后端满
 
-`full-sync.mjs` 每次同步都要从 `activationSeq` 起回放整段会话做校验，上限：
+`full-sync.mjs` 每次同步都要从 `activationSeq` 起回放整段会话做校验。2026-12-30 晚
+修复后的上限：
 
-- `MAX_BYTES = 128 MiB`（单次源事件 JSON 总量）
+- `MAX_BYTES = 256 MiB`（规范化后的源事件 JSON 总量；原为 128 MiB）
 - `MAX_EVENTS = 200,000`
 - `MAX_TURN_MESSAGES = 50,000` / `MAX_OPERATIONS = 50,000`
 
-长会话会先撞 `MAX_BYTES`。实测 `session-82111723…`：会话日志解压后
-246,394,042 字节、92,010 个事件；从它的 `activationSeq=17851` 起算仍有
-201,240,580 字节（约 191.9 MiB）> 128 MiB，因此每次同步都直接 `CAPACITY`。
-`memory_project` 的 `memory:queued` / `skill:failed` 是连接器本地 outbox 状态，
-不是腾讯控制台的错误；但 `CAPACITY` 确实会阻止这段会话后来的内容再上传。
+实测 `session-82111723…`：从 `activationSeq=17851` 到当时末尾约 74,204 个事件，
+规范化回放量 **201,563,110 字节（约 192.2 MiB）**，超过旧上限 128 MiB，所以
+每次同步一开始就 `CAPACITY`。`memory_project` 的 `memory:queued` /
+`skill:failed` 是连接器本地 outbox 状态，不是腾讯控制台的错误；但 `CAPACITY`
+确实阻止了这段会话后续内容上传。
 
-**处置**：在该对话里重新锚定绑定（见下）。官方项目数据不删；旧 generation 的
-本地账本会原样留在 `data/ledgers/<generation>.full-v2.sqlite`，**未发送的旧积压
-不会自动补发**。需要保留取证时可以留着它，不要手工改 activationSeq
+**已修复**：上限提高到 256 MiB 后重载连接器，旧 generation 不需重连就在
+2026-12-30 20:13–20:14（北京时间）自动恢复，两次管线均从旧积压追到会话末尾：
+
+| 项目 | 修复前 | 恢复后 |
+|---|---|---|
+| binding `bind-708264c3…` | `attention` / `CAPACITY` | `ready` / `error:null` / `pending:false` |
+| 官方 L0 已确认消息 | 378 | **1,598**（`raw:succeeded`） |
+| memory outbox | 112 succeeded、265 queued、1 unknown | **545 succeeded** |
+| skill outbox | 112 succeeded、265 queued、1 unknown | **546 succeeded** |
+| 腾讯官方 L0（`agt-tnfni9ykvt`） | 604 行 | **1,824 行**（+1,220，含旧积压和中断后新回合） |
+
+恢复前官方该项目的 L1 为 193 条、Skills 为 167 条；回填后 20:17 只读看到
+L1 **196 条**、Skills **170 条**，更新时间进入 2026-12-30T12:17Z，说明官方抽取
+也已开始消费回填内容。派生结果可能继续增长；本地 `memory:queued` 只表示 L0 已接收，
+不能拿它当作 L1/Skills 已全部完成的证据。
+
+回放期间连接器进程工作集约 3.6 GB，完成后回落；旧账本归档保留。由于每次新回合
+仍会从 `activationSeq` 回放整段历史，接近 256 MiB 时仍会再次 `CAPACITY`；这种
+超长会话在追平后应计划重新锚定到新 generation 以换回轻量增量同步（见下），
+或以后把回放改为增量校验。任何情况下都不要手工改 `activationSeq`
 （`reanchor-ledger.mjs` 已被撤回，禁止使用）。
+
+**这次还发现不确定写入会堵住后面的积压**：FIFO outbox 遇到第一条 `unknown` 就停止
+该管线，即使后面几百条是正常 `queued`。仅提高容量不会解决这一点。
+2026-12-30 的恢复有单独的证据：turn 300 的两条 `unknown`（seq 36520..36530）
+在官方 `l0_conversations` 与当日官方 `conversations/*.jsonl` 中都不存在，
+最近一条官方记录停在 2026-11-24T08:52:45.653Z，而这两条写入时间是 09:11。
+因此先原样备份账本（`data/ledger-backups/9447b333…-20261230-before-verified-retry.sqlite`，
+SHA256 `24f46dd41f4e10e6041b0d113c5851795f36e908c0d60332d21030e2b3209766`，
+`integrity_check=ok`），只在备份后把这两条 `unknown` 改回 `queued` 各重试一次，
+其余状态未动。这是**一次有外部证据的人工恢复**，不是连接器会自动重试 `unknown`：
+没有“官方确实没收到”的证据时仍禁止重发 `UNKNOWN` / `SKILL_UNKNOWN`。
 
 ### 其他：`pending-review` + `UNKNOWN` / `SKILL_UNKNOWN`
 

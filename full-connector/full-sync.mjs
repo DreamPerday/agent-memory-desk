@@ -6,7 +6,12 @@ import { existsSync, lstatSync, realpathSync } from 'node:fs';
 import { basename, dirname, join, resolve } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 
-const ZERO = '0'.repeat(64), MAX_EVENTS = 200_000, MAX_BYTES = 128 * 1024 * 1024;
+// The byte bound covers the canonical snapshot from activationSeq through the latest turn.
+// A real long-running conversation (session-82111723, 74,204 events) needed 201,563,110
+// bytes, so the former 128 MiB ceiling rejected every sync with CAPACITY. 256 MiB keeps
+// a finite bound while leaving room for that session to keep growing; upgrade/re-anchor
+// very old generations when they approach it again.
+const ZERO = '0'.repeat(64), MAX_EVENTS = 200_000, MAX_BYTES = 256 * 1024 * 1024;
 const MAX_TURN_MESSAGES = 50_000, MAX_OPERATIONS = 50_000, TIMEOUT_MS = 30_000;
 const uint = n => Number.isSafeInteger(n) && n >= 0;
 const idOK = id => typeof id === 'string' && /^(?:session-[A-Za-z0-9_-]{1,160}|[A-Fa-f0-9]{8}-[A-Fa-f0-9]{4}-[A-Fa-f0-9]{4}-[A-Fa-f0-9]{4}-[A-Fa-f0-9]{12})$/.test(id) && id.trim() === id;
